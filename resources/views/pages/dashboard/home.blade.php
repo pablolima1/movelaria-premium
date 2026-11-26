@@ -28,6 +28,7 @@
                     'value' => $resumoAno['lucro_liquido'],
                     'variant' => $resumoAno['lucro_liquido'] < 0 ? 'error' : 'success',
                     'icon' => 'lucro',
+                    'hint' => 'Despesas da empresa: ' . Formatter::moneyShort($resumoAno['despesas_empresa']),
                 ])
                 @include('pages.dashboard.partials.kpi-card', [
                     'label' => 'Lucro bruto',
@@ -55,15 +56,23 @@
                 </h2>
             </div>
 
-            <div class="grid grid-cols-2 gap-3 rounded-2xl border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-white/[0.03] sm:grid-cols-4 sm:p-5">
+            <div class="grid grid-cols-2 gap-3 rounded-2xl border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-white/[0.03] sm:grid-cols-5 sm:p-5">
                 @foreach ([
                     ['Entrou', $resumoMes['entrou'], 'text-gray-800 dark:text-white/90'],
                     ['Material', $resumoMes['material'], 'text-gray-800 dark:text-white/90'],
                     ['Imposto', $resumoMes['imposto'], 'text-gray-800 dark:text-white/90'],
+                    ['Despesas da empresa', $resumoMes['despesas_empresa'], 'text-gray-800 dark:text-white/90', route('despesas-empresa.index', ['mes' => $mes->format('Y-m')])],
                     ['Lucro líquido', $resumoMes['lucro_liquido'], $resumoMes['lucro_liquido'] < 0 ? 'text-error-600 dark:text-error-500' : 'text-success-600 dark:text-success-500'],
-                ] as [$rotulo, $valor, $cor])
+                ] as $item)
+                    @php([$rotulo, $valor, $cor] = $item)
                     <div>
-                        <p class="text-theme-xs text-gray-500 dark:text-gray-400">{{ $rotulo }}</p>
+                        <p class="text-theme-xs text-gray-500 dark:text-gray-400">
+                            @isset($item[3])
+                                <a href="{{ $item[3] }}" class="underline decoration-dotted underline-offset-2 hover:text-brand-500">{{ $rotulo }}</a>
+                            @else
+                                {{ $rotulo }}
+                            @endisset
+                        </p>
                         <p class="mt-0.5 text-base font-semibold {{ $cor }}" title="{{ Formatter::money($valor) }}">
                             {{ Formatter::moneyShort($valor) }}
                         </p>

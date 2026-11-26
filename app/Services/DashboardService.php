@@ -12,6 +12,7 @@ class DashboardService
         private readonly DashboardRepository $repository,
         private readonly AliquotaResolver $aliquotas,
         private readonly ProjetoFinanceiro $financeiro,
+        private readonly DespesaEmpresaService $despesasEmpresa,
     ) {
     }
 
@@ -26,7 +27,7 @@ class DashboardService
 
         $meses = [];
         for ($m = 1; $m <= 12; $m++) {
-            $meses[$m] = ['entrou' => 0, 'material' => 0, 'imposto' => 0];
+            $meses[$m] = ['entrou' => 0, 'material' => 0, 'imposto' => 0, 'fixas' => 0, 'mensais' => 0];
         }
 
         foreach ($this->repository->recebimentosEntre($inicioAno, $fimAno) as $recebimento) {
@@ -42,8 +43,14 @@ class DashboardService
             $meses[$despesa->data_despesa->month]['material'] += $this->toCents($despesa->valor);
         }
 
+        // Despesas da empresa (aluguel, gasolina, funcionários...) saem do lucro do mês.
+        foreach ($this->despesasEmpresa->totaisDoAno($mes->year) as $m => $valores) {
+            $meses[$m]['fixas'] = $valores['fixas'];
+            $meses[$m]['mensais'] = $valores['mensais'];
+        }
+
         $serie = [];
-        $totalAno = ['entrou' => 0, 'material' => 0, 'imposto' => 0];
+        $totalAno = ['entrou' => 0, 'material' => 0, 'imposto' => 0, 'fixas' => 0, 'mensais' => 0];
         foreach ($meses as $m => $valores) {
             $serie[$m] = $this->resumo($valores);
             foreach ($totalAno as $k => $_) {
@@ -78,13 +85,17 @@ class DashboardService
     private function resumo(array $centavos): array
     {
         $bruto = $centavos['entrou'] - $centavos['material'];
+        $despesasEmpresa = $centavos['fixas'] + $centavos['mensais'];
 
         return [
             'entrou' => $centavos['entrou'] / 100,
             'material' => $centavos['material'] / 100,
             'imposto' => $centavos['imposto'] / 100,
+            'despesas_fixas' => $centavos['fixas'] / 100,
+            'despesas_mensais' => $centavos['mensais'] / 100,
+            'despesas_empresa' => $despesasEmpresa / 100,
             'lucro_bruto' => $bruto / 100,
-            'lucro_liquido' => ($bruto - $centavos['imposto']) / 100,
+            'lucro_liquido' => ($bruto - $centavos['imposto'] - $despesasEmpresa) / 100,
         ];
     }
 

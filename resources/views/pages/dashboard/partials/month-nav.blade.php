@@ -1,4 +1,6 @@
+{{-- Navegação entre meses. Opcional: $rota (padrão "home"), que recebe ?mes=Y-m. --}}
 @php
+    $rota ??= 'home';
     $anterior = $mes->subMonth();
     $proximo = $mes->addMonth();
     $mesAtual = now()->startOfMonth();
@@ -7,7 +9,7 @@
 @endphp
 
 <div class="flex items-center justify-between gap-3">
-    <a href="{{ route('home', ['mes' => $anterior->format('Y-m')]) }}" class="{{ $btnClass }}" aria-label="Mês anterior">
+    <a href="{{ route($rota, ['mes' => $anterior->format('Y-m')]) }}" class="{{ $btnClass }}" aria-label="Mês anterior">
         <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
             <path d="M12.5 15 7.5 10l5-5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
         </svg>
@@ -18,7 +20,7 @@
             {{ ucfirst($mes->locale('pt_BR')->translatedFormat('F \d\e Y')) }}
         </p>
         @unless ($ehMesAtual)
-            <a href="{{ route('home') }}" class="text-theme-xs font-medium text-brand-500 hover:text-brand-600">
+            <a href="{{ route($rota) }}" class="text-theme-xs font-medium text-brand-500 hover:text-brand-600">
                 Voltar para o mês atual
             </a>
         @else
@@ -26,7 +28,7 @@
         @endunless
     </div>
 
-    <a href="{{ route('home', ['mes' => $proximo->format('Y-m')]) }}" class="{{ $btnClass }}" aria-label="Próximo mês">
+    <a href="{{ route($rota, ['mes' => $proximo->format('Y-m')]) }}" class="{{ $btnClass }}" aria-label="Próximo mês">
         <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
             <path d="m7.5 15 5-5-5-5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
         </svg>

@@ -26,6 +26,11 @@ class MenuHelper
                         'path' => '/cobrancas',
                     ],
                     [
+                        'icon' => 'despesas-empresa',
+                        'name' => 'Despesas da empresa',
+                        'path' => '/despesas-empresa',
+                    ],
+                    [
                         'icon' => 'clientes',
                         'name' => 'Clientes',
                         'path' => '/clientes',
@@ -53,6 +58,7 @@ class MenuHelper
             'projetos' => '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M3.75 7.5A2.25 2.25 0 0 1 6 5.25h3.19a1.5 1.5 0 0 1 1.06.44l1.06 1.06a1.5 1.5 0 0 0 1.06.44H18A2.25 2.25 0 0 1 20.25 9.44V16.5A2.25 2.25 0 0 1 18 18.75H6A2.25 2.25 0 0 1 3.75 16.5v-9Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"></path></svg>',
             'tipos-projeto' => '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M4 4.75h16M5.75 4.75v14.5h12.5V4.75M5.75 12h12.5M10 8.25h4M10 15.75h4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path><path d="M7.25 19.25v1M16.75 19.25v1" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"></path></svg>',
             'aliquotas-imposto' => '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M18 6L6 18" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"></path><circle cx="7.5" cy="7.5" r="2.75" stroke="currentColor" stroke-width="1.5"></circle><circle cx="16.5" cy="16.5" r="2.75" stroke="currentColor" stroke-width="1.5"></circle></svg>',
+            'despesas-empresa' => '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M4.75 20.25V9.5L12 4.25l7.25 5.25v10.75H4.75Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"></path><path d="M12 10.75v6.5M14 11.75h-2.75a1.25 1.25 0 0 0 0 2.5h1.5a1.25 1.25 0 0 1 0 2.5H10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path></svg>',
             'cobrancas' => '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><rect x="3.75" y="5.75" width="16.5" height="12.5" rx="2.25" stroke="currentColor" stroke-width="1.5"></rect><path d="M3.75 9.75h16.5M7.25 14.25h3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"></path></svg>',
             default => '',
         };

@@ -3,6 +3,7 @@
 use App\Http\Controllers\AliquotaImpostoController;
 use App\Http\Controllers\ClienteController;
 use App\Http\Controllers\DespesaController;
+use App\Http\Controllers\DespesaEmpresaController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\ParcelaController;
 use App\Http\Controllers\ProjetoController;
@@ -34,6 +35,17 @@ Route::middleware('auth')->group(function () {
     Route::resource('projetos.despesas', DespesaController::class)
         ->only(['store', 'update', 'destroy'])
         ->scoped();
+
+    Route::controller(DespesaEmpresaController::class)->prefix('despesas-empresa')->name('despesas-empresa.')->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::post('/fixas', 'storeFixa')->name('fixas.store');
+        Route::put('/fixas/{despesaFixa}', 'updateFixa')->name('fixas.update');
+        Route::patch('/fixas/{despesaFixa}/encerrar', 'encerrarFixa')->name('fixas.encerrar');
+        Route::delete('/fixas/{despesaFixa}', 'destroyFixa')->name('fixas.destroy');
+        Route::post('/mensais', 'storeMensal')->name('mensais.store');
+        Route::put('/mensais/{despesaMensal}', 'updateMensal')->name('mensais.update');
+        Route::delete('/mensais/{despesaMensal}', 'destroyMensal')->name('mensais.destroy');
+    });
 
     Route::get('/cobrancas', [ParcelaController::class, 'index'])->name('cobrancas.index');
     Route::post('/parcelas/{parcela}/receber', [ParcelaController::class, 'receber'])->name('parcelas.receber');
