@@ -11,11 +11,8 @@ test('the root redirects to the Fortify login page', function () {
 
     $this->get('/login')
         ->assertOk()
-        ->assertSee('Entrar');
-
-    $this->get('/register')
-        ->assertOk()
-        ->assertSee('Registrar Novo Usuário');
+        ->assertSee('Entrar')
+        ->assertDontSee('Criar conta');
 });
 
 test('guests cannot access the home page', function () {

@@ -9,6 +9,7 @@ use App\Http\Controllers\ParcelaController;
 use App\Http\Controllers\ProjetoController;
 use App\Http\Controllers\RecebimentoController;
 use App\Http\Controllers\TipoProjetoController;
+use App\Http\Controllers\UsuarioController;
 use Illuminate\Support\Facades\Route;
 
 Route::redirect('/', '/login');
@@ -50,4 +51,9 @@ Route::middleware('auth')->group(function () {
     Route::get('/cobrancas', [ParcelaController::class, 'index'])->name('cobrancas.index');
     Route::post('/parcelas/{parcela}/receber', [ParcelaController::class, 'receber'])->name('parcelas.receber');
     Route::patch('/parcelas/{parcela}', [ParcelaController::class, 'update'])->name('parcelas.update');
+
+    Route::middleware('can:admin')->group(function () {
+        Route::get('/usuarios/novo', [UsuarioController::class, 'create'])->name('usuarios.create');
+        Route::post('/usuarios', [UsuarioController::class, 'store'])->name('usuarios.store');
+    });
 });

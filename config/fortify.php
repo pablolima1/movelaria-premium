@@ -143,7 +143,7 @@ return [
     */
 
     'features' => [
-        Features::registration(),
+        // Cadastro público desativado: contas são criadas por administradores em /usuarios/novo.
     ],
 
 ];

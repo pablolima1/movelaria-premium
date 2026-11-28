@@ -4,7 +4,9 @@ namespace App\Providers;
 
 use App\Enums\StatusProjeto;
 use App\Models\Projeto;
+use App\Models\User;
 use App\Services\AliquotaResolver;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 
@@ -24,6 +26,9 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // Só administradores podem criar contas de usuário.
+        Gate::define('admin', fn (User $user) => $user->isAdmin());
+
         // Projetos disponíveis no "+ Lançar" da barra inferior (mobile).
         View::composer('layouts.partials.lancar-modal', function ($view) {
             $view->with('projetosLancamento', auth()->check()

@@ -36,6 +36,19 @@
             <span class="mt-0.5 block text-theme-xs text-gray-500 dark:text-gray-400">{{ auth()->user()->email }}</span>
         </div>
 
+        @can('admin')
+            <a
+                href="{{ route('usuarios.create') }}"
+                class="mt-3 flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left font-medium text-gray-700 hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-white/5"
+            >
+                <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                    <circle cx="10" cy="7.5" r="3.25" stroke-width="2"></circle>
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3.75 19.25v-.5a5.5 5.5 0 0 1 9.5-3.78M18 14.25v5M15.5 16.75h5"></path>
+                </svg>
+                Novo usuário
+            </a>
+        @endcan
+
         <form method="POST" action="{{ route('logout') }}">
             @csrf
             <button

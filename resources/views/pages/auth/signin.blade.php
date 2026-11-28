@@ -104,13 +104,6 @@
                                     </div>
                                 </div>
                             </form>
-                            <div class="mt-5">
-                                <p class="text-center text-sm font-normal text-gray-700 sm:text-start dark:text-gray-400">
-                                    Ainda não tem uma conta?
-                                    <a href="{{ route('register') }}"
-                                        class="text-brand-500 hover:text-brand-600 dark:text-brand-400">Criar conta</a>
-                                </p>
-                            </div>
                         </div>
                     </div>
                 </div>
