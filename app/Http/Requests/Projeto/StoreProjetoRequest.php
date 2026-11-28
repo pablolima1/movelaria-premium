@@ -3,10 +3,12 @@
 namespace App\Http\Requests\Projeto;
 
 use App\Enums\CondicaoPagamento;
+use App\Enums\FormaPagamento;
 use App\Enums\StatusProjeto;
 use App\Http\Requests\Concerns\NormalizesMoney;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Validator;
 
 class StoreProjetoRequest extends FormRequest
 {
@@ -31,7 +33,8 @@ class StoreProjetoRequest extends FormRequest
                 : null,
             'nome' => trim((string) $this->input('nome')),
             'valor_final' => $this->normalizeMoney($this->input('valor_final')),
-            ...$this->emptyToNull(['data_inicio', 'data_conclusao', 'observacoes']),
+            'entrada_valor' => $this->normalizeMoney($this->input('entrada_valor')),
+            ...$this->emptyToNull(['data_inicio', 'data_conclusao', 'observacoes', 'entrada_forma_pagamento', 'entrada_data']),
         ]);
     }
 
@@ -49,6 +52,31 @@ class StoreProjetoRequest extends FormRequest
             'data_inicio' => ['nullable', 'date'],
             'data_conclusao' => ['nullable', 'date', 'after_or_equal:data_inicio'],
             'observacoes' => ['nullable', 'string'],
+            // Entrada (opcional): já lança um recebimento junto com o projeto.
+            'entrada_valor' => ['nullable', 'numeric', 'gt:0', 'max:9999999999.99'],
+            'entrada_forma_pagamento' => ['nullable', 'required_with:entrada_valor', Rule::enum(FormaPagamento::class)],
+            'entrada_data' => ['nullable', 'required_with:entrada_valor', 'date'],
+        ];
+    }
+
+    /** A entrada não pode passar do valor total do projeto. */
+    public function after(): array
+    {
+        return [
+            function (Validator $validator) {
+                $total = $this->input('valor_final');
+                $entrada = $this->input('entrada_valor');
+
+                if ($entrada === null || $total === null || $validator->errors()->hasAny(['entrada_valor', 'valor_final'])) {
+                    return;
+                }
+
+                if ((float) $entrada > (float) $total + 0.005) {
+                    $validator->errors()->add('entrada_valor', 'A entrada não pode ser maior que o valor total do projeto.');
+                } elseif ($this->input('condicao_pagamento') === CondicaoPagamento::Parcelado->value && (float) $entrada >= (float) $total - 0.005) {
+                    $validator->errors()->add('entrada_valor', 'A entrada quita o projeto inteiro. Escolha "À vista" ou reduza a entrada.');
+                }
+            },
         ];
     }
 
@@ -66,6 +94,9 @@ class StoreProjetoRequest extends FormRequest
             'data_inicio' => 'data de início',
             'data_conclusao' => 'data de conclusão',
             'observacoes' => 'observações',
+            'entrada_valor' => 'valor da entrada',
+            'entrada_forma_pagamento' => 'forma de pagamento da entrada',
+            'entrada_data' => 'data da entrada',
         ];
     }
 
@@ -75,6 +106,9 @@ class StoreProjetoRequest extends FormRequest
             'tipo_projeto_id.exists' => 'Selecione um tipo de projeto ativo.',
             'numero_parcelas.required_if' => 'Informe em quantas parcelas o cliente vai pagar.',
             'primeiro_vencimento.required_if' => 'Informe a data de vencimento da 1ª parcela.',
+            'entrada_valor.gt' => 'Informe um valor de entrada maior que zero.',
+            'entrada_forma_pagamento.required_with' => 'Informe como a entrada foi paga.',
+            'entrada_data.required_with' => 'Informe a data em que a entrada foi paga.',
             'data_conclusao.after_or_equal' => 'A data de conclusão deve ser igual ou posterior à data de início.',
         ];
     }

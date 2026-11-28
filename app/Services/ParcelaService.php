@@ -48,8 +48,10 @@ class ParcelaService
             return;
         }
 
+        // Recebimentos avulsos (ex.: entrada) também abatem do valor a parcelar.
+        $avulsos = (float) $projeto->recebimentos()->whereDoesntHave('parcela')->sum('valor');
         $restantes = $projeto->numero_parcelas - $pagas->count();
-        $centavos = (int) round(((float) $projeto->valor_final - (float) $pagas->sum('valor')) * 100);
+        $centavos = (int) round(((float) $projeto->valor_final - (float) $pagas->sum('valor') - $avulsos) * 100);
 
         if ($restantes <= 0 || $centavos <= 0) {
             return;

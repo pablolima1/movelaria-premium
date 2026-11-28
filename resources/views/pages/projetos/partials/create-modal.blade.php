@@ -12,10 +12,15 @@
         'data_inicio' => old('data_inicio') ?? '',
         'data_conclusao' => old('data_conclusao') ?? '',
         'observacoes' => old('observacoes') ?? '',
+        'tem_entrada' => filled(old('entrada_valor')),
+        'entrada_valor' => \App\Helpers\Formatter::moneyInput(old('entrada_valor')),
+        'entrada_forma_pagamento' => old('entrada_forma_pagamento', 'pix'),
+        'entrada_data' => old('entrada_data') ?? now()->toDateString(),
     ] : [
         'nome' => '', 'cliente_id' => '', 'tipo_projeto_id' => '', 'status' => 'agendado', 'valor_final' => '',
         'condicao_pagamento' => 'a_vista', 'numero_parcelas' => '', 'primeiro_vencimento' => now()->toDateString(),
         'data_inicio' => now()->toDateString(), 'data_conclusao' => '', 'observacoes' => '',
+        'tem_entrada' => false, 'entrada_valor' => '', 'entrada_forma_pagamento' => 'pix', 'entrada_data' => now()->toDateString(),
     ];
 @endphp
 

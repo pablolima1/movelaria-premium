@@ -60,6 +60,48 @@
         @include('pages.projetos.partials.field-error', ['field' => 'valor_final'])
     </div>
 
+    {{-- Entrada (só no cadastro): já lança o recebimento com a descrição "Entrada" --}}
+    @if ($modal === 'projeto-create')
+        <div class="sm:col-span-2 rounded-xl border border-gray-200 p-4 dark:border-gray-800">
+            <label class="flex cursor-pointer items-center gap-3 text-sm font-medium text-gray-700 dark:text-gray-400">
+                <input type="checkbox" x-model="form.tem_entrada"
+                    class="h-4 w-4 rounded border-gray-300 text-brand-500 focus:ring-brand-500 dark:border-gray-700" />
+                Cliente já pagou uma entrada
+            </label>
+
+            <template x-if="form.tem_entrada">
+                <div class="mt-4 grid grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2">
+                    <div class="sm:col-span-2">
+                        <label class="{{ $labelClass }}">Valor da entrada <span class="text-error-500">*</span></label>
+                        <div class="relative">
+                            <span class="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-sm text-gray-500 dark:text-gray-400">R$</span>
+                            <input type="text" name="entrada_valor" inputmode="numeric" x-model="form.entrada_valor"
+                                x-money placeholder="0,00" class="{{ $inputClass }} pl-11" required />
+                        </div>
+                        <p class="mt-1 text-theme-xs text-gray-500 dark:text-gray-400">Será lançada nos recebimentos do projeto com a descrição "Entrada".</p>
+                        @include('pages.projetos.partials.field-error', ['field' => 'entrada_valor'])
+                    </div>
+
+                    <div>
+                        <label class="{{ $labelClass }}">Data da entrada <span class="text-error-500">*</span></label>
+                        <x-form.data name="entrada_data" model="form.entrada_data" :required="true" />
+                        @include('pages.projetos.partials.field-error', ['field' => 'entrada_data'])
+                    </div>
+
+                    <div>
+                        <label class="{{ $labelClass }}">Forma de pagamento <span class="text-error-500">*</span></label>
+                        <select name="entrada_forma_pagamento" x-model="form.entrada_forma_pagamento" class="{{ $inputClass }}" required>
+                            @foreach (\App\Enums\FormaPagamento::options() as $value => $label)
+                                <option value="{{ $value }}">{{ $label }}</option>
+                            @endforeach
+                        </select>
+                        @include('pages.projetos.partials.field-error', ['field' => 'entrada_forma_pagamento'])
+                    </div>
+                </div>
+            </template>
+        </div>
+    @endif
+
     {{-- Forma de pagamento do cliente --}}
     <div class="sm:col-span-2">
         <label class="{{ $labelClass }}">Pagamento do cliente <span class="text-error-500">*</span></label>
@@ -88,9 +130,10 @@
             <p class="mt-1 text-theme-xs text-gray-500 dark:text-gray-400"
                 x-show="form.numero_parcelas && form.valor_final"
                 x-text="(() => {
-                    const total = parseFloat(String(form.valor_final).replace(/\./g, '').replace(',', '.')) || 0;
-                    const parcela = total / Number(form.numero_parcelas);
-                    return form.numero_parcelas + 'x de ' + parcela.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+                    const num = (v) => parseFloat(String(v ?? '').replace(/\./g, '').replace(',', '.')) || 0;
+                    const entrada = form.tem_entrada ? num(form.entrada_valor) : 0;
+                    const parcela = Math.max(0, num(form.valor_final) - entrada) / Number(form.numero_parcelas);
+                    return (entrada > 0 ? 'Entrada + ' : '') + form.numero_parcelas + 'x de ' + parcela.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
                 })()"></p>
             @include('pages.projetos.partials.field-error', ['field' => 'numero_parcelas'])
         </div>

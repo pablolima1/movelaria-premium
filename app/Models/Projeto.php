@@ -25,6 +25,8 @@ class Projeto extends Model
         'observacoes',
     ];
 
+    private ?float $recebidoAvulso = null;
+
     protected function casts(): array
     {
         return [
@@ -48,7 +50,10 @@ class Projeto extends Model
             return null;
         }
 
-        return round((float) $this->valor_final / $this->numero_parcelas, 2);
+        // Recebimentos fora das parcelas (ex.: entrada) não entram na divisão.
+        $avulsos = $this->recebidoAvulso ??= (float) $this->recebimentos()->whereDoesntHave('parcela')->sum('valor');
+
+        return round(max(0, (float) $this->valor_final - $avulsos) / $this->numero_parcelas, 2);
     }
 
     public function cliente(): BelongsTo

@@ -162,4 +162,54 @@ class ParcelaTest extends TestCase
 
         $this->get("/projetos/{$atrasado->id}")->assertOk()->assertSee('Parcelas')->assertSee('3 em atraso');
     }
+
+    public function test_entrada_no_cadastro_lanca_recebimento_e_parcelas_dividem_o_saldo(): void
+    {
+        $projeto = $this->criar([
+            'entrada_valor' => '1.000,00',
+            'entrada_forma_pagamento' => 'pix',
+            'entrada_data' => '2026-11-24',
+        ]);
+
+        $recebimento = $projeto->recebimentos()->sole();
+        $this->assertSame('1000.00', $recebimento->valor);
+        $this->assertSame('Entrada', $recebimento->observacoes);
+        $this->assertSame('pix', $recebimento->forma_pagamento);
+        $this->assertSame('2026-11-24', $recebimento->data_recebimento->toDateString());
+
+        $this->assertSame(['3000.00', '3000.00', '3000.00'], $projeto->parcelas()->pluck('valor')->all());
+        $this->assertSame(3000.0, $projeto->valorParcela());
+    }
+
+    public function test_entrada_a_vista(): void
+    {
+        $projeto = $this->criar([
+            'condicao_pagamento' => 'a_vista',
+            'entrada_valor' => '2.500,00',
+            'entrada_forma_pagamento' => 'dinheiro',
+            'entrada_data' => '2026-11-24',
+        ]);
+
+        $this->assertSame(0, $projeto->parcelas()->count());
+        $this->assertSame('2500.00', $projeto->recebimentos()->sole()->valor);
+    }
+
+    public function test_sem_entrada_nao_lanca_recebimento(): void
+    {
+        $projeto = $this->criar(['entrada_valor' => '', 'entrada_forma_pagamento' => 'pix', 'entrada_data' => '2026-11-24']);
+
+        $this->assertSame(0, $projeto->recebimentos()->count());
+    }
+
+    public function test_entrada_invalida(): void
+    {
+        $this->post('/projetos', $this->dados(['entrada_valor' => '20.000,00', 'entrada_forma_pagamento' => 'pix', 'entrada_data' => '2026-11-24']))
+            ->assertSessionHasErrors('entrada_valor');
+        $this->post('/projetos', $this->dados(['entrada_valor' => '10.000,00', 'entrada_forma_pagamento' => 'pix', 'entrada_data' => '2026-11-24']))
+            ->assertSessionHasErrors('entrada_valor');
+        $this->post('/projetos', $this->dados(['entrada_valor' => '500,00']))
+            ->assertSessionHasErrors(['entrada_forma_pagamento', 'entrada_data']);
+
+        $this->assertSame(0, Projeto::count());
+    }
 }
