@@ -2,6 +2,7 @@
 
 namespace App\Repositories;
 
+use App\Enums\FormaPagamento;
 use App\Models\AliquotaImposto;
 use App\Models\Despesa;
 use App\Models\Projeto;
@@ -25,7 +26,7 @@ class DashboardRepository
         return Recebimento::query()
             ->whereBetween('data_recebimento', [$inicio->toDateString(), $fim->toDateString()])
             ->with('projeto:id,valor_final,data_inicio,created_at')
-            ->get(['id', 'projeto_id', 'valor', 'data_recebimento']);
+            ->get(['id', 'projeto_id', 'valor', 'forma_pagamento', 'data_recebimento']);
     }
 
     public function despesasEntre(CarbonInterface $inicio, CarbonInterface $fim): Collection
@@ -44,6 +45,7 @@ class DashboardRepository
             ->whereHas('recebimentos', fn ($q) => $q->whereBetween('data_recebimento', $periodo))
             ->with(['cliente:id,nome', 'tipoProjeto:id,nome'])
             ->withSum('recebimentos as recebido_total', 'valor')
+            ->withSum(['recebimentos as recebido_isento' => fn ($q) => $q->whereIn('forma_pagamento', FormaPagamento::isentasImposto())], 'valor')
             ->withSum(['recebimentos as recebido_periodo' => fn ($q) => $q->whereBetween('data_recebimento', $periodo)], 'valor')
             ->withSum(['despesas as material_total' => fn ($q) => $q->where('categoria', '!=', self::CATEGORIA_IMPOSTO)], 'valor')
             ->orderByDesc('recebido_periodo')

@@ -42,6 +42,7 @@
                     'value' => $resumoAno['imposto'],
                     'variant' => 'warning',
                     'icon' => 'imposto',
+                    'hint' => 'Não incide sobre dinheiro e cheque',
                 ])
             </div>
 

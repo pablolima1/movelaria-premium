@@ -91,7 +91,7 @@
                 ['Recebido', $f['recebido_total'], 'text-gray-800 dark:text-white/90', null],
                 ['A receber', $f['a_receber'], 'text-gray-800 dark:text-white/90', null],
                 ['Despesas', $f['material'], 'text-gray-800 dark:text-white/90', null],
-                ['Imposto', $f['imposto'], 'text-gray-800 dark:text-white/90', is_null($f['aliquota']) ? 'Sem alíquota vigente' : Formatter::percent($f['aliquota']) . ' do valor total'],
+                ['Imposto', $f['imposto'], 'text-gray-800 dark:text-white/90', is_null($f['aliquota']) ? 'Sem alíquota vigente' : Formatter::percent($f['aliquota']) . ' do total, exceto dinheiro/cheque' . ($f['recebido_isento'] > 0 ? ' (' . Formatter::money($f['recebido_isento']) . ')' : '')],
             ] as [$rotulo, $valor, $cor, $hint])
                 <div class="rounded-2xl border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-white/[0.03] sm:p-5">
                     <p class="text-theme-xs text-gray-500 sm:text-sm dark:text-gray-400">{{ $rotulo }}</p>

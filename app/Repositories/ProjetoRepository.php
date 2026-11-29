@@ -2,6 +2,7 @@
 
 namespace App\Repositories;
 
+use App\Enums\FormaPagamento;
 use App\Enums\StatusProjeto;
 use App\Models\Cliente;
 use App\Models\Projeto;
@@ -109,6 +110,8 @@ class ProjetoRepository
 
         $projeto->parcelas->each->setRelation('projeto', $projeto);
         $projeto->setAttribute('recebido_total', $projeto->recebimentos->sum('valor'));
+        $projeto->setAttribute('recebido_isento', $projeto->recebimentos
+            ->whereIn('forma_pagamento', FormaPagamento::isentasImposto())->sum('valor'));
         $projeto->setAttribute('material_total', $projeto->despesas->sum('valor'));
 
         return $projeto;
@@ -145,6 +148,7 @@ class ProjetoRepository
     {
         return $query
             ->withSum('recebimentos as recebido_total', 'valor')
+            ->withSum(['recebimentos as recebido_isento' => fn ($q) => $q->whereIn('forma_pagamento', FormaPagamento::isentasImposto())], 'valor')
             ->withSum(['despesas as material_total' => fn ($q) => $q->where('categoria', '!=', ProjetoFinanceiro::CATEGORIA_IMPOSTO)], 'valor');
     }
 }

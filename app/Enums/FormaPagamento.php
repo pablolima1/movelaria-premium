@@ -25,6 +25,26 @@ enum FormaPagamento: string
         };
     }
 
+    /** Dinheiro e cheque não entram no cálculo do imposto pela alíquota. */
+    public function isentaImposto(): bool
+    {
+        return in_array($this, [self::Dinheiro, self::Cheque], true);
+    }
+
+    public static function isentaImpostoValue(?string $value): bool
+    {
+        return (bool) self::tryFrom((string) $value)?->isentaImposto();
+    }
+
+    /** @return list<string> */
+    public static function isentasImposto(): array
+    {
+        return array_values(array_map(
+            fn (self $c) => $c->value,
+            array_filter(self::cases(), fn (self $c) => $c->isentaImposto()),
+        ));
+    }
+
     public static function labelFor(?string $value): string
     {
         return $value === null ? '—' : (self::tryFrom($value)?->label() ?? ucfirst(str_replace('_', ' ', $value)));

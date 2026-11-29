@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\FormaPagamento;
 use App\Models\Projeto;
 use App\Repositories\DashboardRepository;
 use Carbon\CarbonImmutable;
@@ -33,7 +34,10 @@ class DashboardService
         foreach ($this->repository->recebimentosEntre($inicioAno, $fimAno) as $recebimento) {
             $m = $recebimento->data_recebimento->month;
             $centavos = $this->toCents($recebimento->valor);
-            $aliquota = $this->aliquotas->paraProjeto($recebimento->projeto) ?? 0.0;
+            // Dinheiro e cheque não pagam imposto pela alíquota.
+            $aliquota = FormaPagamento::isentaImpostoValue($recebimento->forma_pagamento)
+                ? 0.0
+                : ($this->aliquotas->paraProjeto($recebimento->projeto) ?? 0.0);
 
             $meses[$m]['entrou'] += $centavos;
             $meses[$m]['imposto'] += (int) round($centavos * $aliquota / 100);

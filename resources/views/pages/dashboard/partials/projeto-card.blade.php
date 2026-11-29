@@ -50,6 +50,9 @@
                 @if (! is_null($projeto['aliquota']))
                     <span class="text-theme-xs">({{ Formatter::percent($projeto['aliquota']) }})</span>
                 @endif
+                @if ($projeto['recebido_isento'] > 0)
+                    <span class="block text-theme-xs">sem imposto em {{ Formatter::money($projeto['recebido_isento']) }} (dinheiro/cheque)</span>
+                @endif
             </dt>
             <dd class="font-medium text-gray-800 dark:text-white/90">− {{ Formatter::money($projeto['imposto']) }}</dd>
         </div>

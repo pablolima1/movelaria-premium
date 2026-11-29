@@ -56,7 +56,7 @@
             <input type="text" name="valor_final" inputmode="numeric" x-model="form.valor_final"
                 x-money placeholder="0,00" class="{{ $inputClass }} pl-11" />
         </div>
-        <p class="mt-1 text-theme-xs text-gray-500 dark:text-gray-400">O imposto é calculado sobre este valor.</p>
+        <p class="mt-1 text-theme-xs text-gray-500 dark:text-gray-400">O imposto é calculado sobre este valor, exceto o que for pago em dinheiro ou cheque.</p>
         @include('pages.projetos.partials.field-error', ['field' => 'valor_final'])
     </div>
 
@@ -95,6 +95,7 @@
                                 <option value="{{ $value }}">{{ $label }}</option>
                             @endforeach
                         </select>
+                        <p x-show="@js(\App\Enums\FormaPagamento::isentasImposto()).includes(form.entrada_forma_pagamento)" style="display: none;" class="mt-1 text-theme-xs text-gray-500 dark:text-gray-400">Dinheiro e cheque não entram no cálculo do imposto.</p>
                         @include('pages.projetos.partials.field-error', ['field' => 'entrada_forma_pagamento'])
                     </div>
                 </div>

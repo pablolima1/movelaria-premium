@@ -100,9 +100,35 @@ class HomeDashboardTest extends TestCase
         $this->assertTrue($response->viewData('mes')->isSameMonth(now()));
     }
 
-    private function recebimento(Projeto $projeto, float $valor, string $data): void
+    public function test_dinheiro_e_cheque_nao_pagam_imposto(): void
     {
-        Recebimento::create(['projeto_id' => $projeto->id, 'valor' => $valor, 'forma_pagamento' => 'pix', 'data_recebimento' => $data]);
+        $cliente = Cliente::first();
+        // 10.000 a 4,5%: 4.000 em dinheiro + 2.000 em cheque + 4.000 no pix.
+        $c = Projeto::create(['cliente_id' => $cliente->id, 'tipo_projeto_id' => TipoProjeto::first()->id, 'nome' => 'Projeto C', 'valor_final' => 10000, 'data_inicio' => '2026-08-01']);
+        $this->recebimento($c, 4000, '2026-08-05', 'dinheiro');
+        $this->recebimento($c, 2000, '2026-08-06', 'cheque');
+        $this->recebimento($c, 4000, '2026-08-07', 'pix');
+
+        $response = $this->get('/home?mes=2026-08')->assertOk();
+
+        // Só o pix paga imposto: 4.000 × 4,5% = 180
+        $this->assertEquals(180, $response->viewData('resumoMes')['imposto']);
+
+        $card = collect($response->viewData('projetosDoMes'))->firstWhere('nome', 'Projeto C');
+        $this->assertEquals(6000, $card['recebido_isento']);
+        $this->assertEquals(180, $card['imposto']);
+        $this->assertEquals(9820, $card['lucro_liquido']);
+        $response->assertSee('Não incide sobre dinheiro e cheque');
+
+        // Mesmo cálculo na tela do projeto
+        $this->get(route('projetos.show', $c))->assertOk()
+            ->assertSee('R$ 180,00')
+            ->assertSee('exceto dinheiro/cheque (R$ 6.000,00)');
+    }
+
+    private function recebimento(Projeto $projeto, float $valor, string $data, string $forma = 'pix'): void
+    {
+        Recebimento::create(['projeto_id' => $projeto->id, 'valor' => $valor, 'forma_pagamento' => $forma, 'data_recebimento' => $data]);
     }
 
     private function despesa(Projeto $projeto, float $valor, string $data, string $categoria = 'material'): void

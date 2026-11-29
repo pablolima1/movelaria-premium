@@ -57,6 +57,7 @@
                             <option value="{{ $value }}">{{ $label }}</option>
                         @endforeach
                     </select>
+                    <p x-show="@js(\App\Enums\FormaPagamento::isentasImposto()).includes(form.forma_pagamento)" style="display: none;" class="mt-1 text-theme-xs text-gray-500 dark:text-gray-400">Dinheiro e cheque não entram no cálculo do imposto.</p>
                     @include('pages.projetos.partials.field-error', ['modal' => 'receber-parcela', 'field' => 'forma_pagamento'])
                 </div>
                 <p class="text-theme-xs text-gray-500 dark:text-gray-400">O valor entra nos recebimentos do projeto. Para desfazer, exclua o recebimento no projeto.</p>
