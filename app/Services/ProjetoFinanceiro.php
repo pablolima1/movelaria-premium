@@ -40,6 +40,8 @@ class ProjetoFinanceiro
         return [
             'aliquota' => $aliquota,
             'valor_total' => $total / 100,
+            'desconto' => self::cents($projeto->desconto) / 100,
+            'desconto_percentual' => $projeto->desconto_percentual !== null ? (float) $projeto->desconto_percentual : null,
             'recebido_total' => $recebido / 100,
             'a_receber' => max(0, $total - $recebido) / 100,
             'recebido_isento' => $isento / 100,

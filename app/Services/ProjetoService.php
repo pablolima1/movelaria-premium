@@ -110,7 +110,12 @@ class ProjetoService
             $data['nome'] = trim((string) $data['nome']);
         }
 
-        foreach (['valor_final', 'numero_parcelas', 'primeiro_vencimento', 'data_inicio', 'data_conclusao', 'observacoes'] as $field) {
+        // Sem valor não há desconto.
+        if (array_key_exists('valor_final', $data) && ($data['valor_final'] === null || $data['valor_final'] === '')) {
+            $data['desconto'] = $data['desconto_percentual'] = null;
+        }
+
+        foreach (['valor_final', 'desconto_percentual', 'desconto', 'numero_parcelas', 'primeiro_vencimento', 'data_inicio', 'data_conclusao', 'observacoes'] as $field) {
             if (array_key_exists($field, $data) && $data[$field] === '') {
                 $data[$field] = null;
             }

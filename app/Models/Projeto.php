@@ -17,6 +17,8 @@ class Projeto extends Model
         'nome',
         'status',
         'valor_final',
+        'desconto_percentual',
+        'desconto',
         'condicao_pagamento',
         'numero_parcelas',
         'primeiro_vencimento',
@@ -31,11 +33,19 @@ class Projeto extends Model
     {
         return [
             'valor_final' => 'decimal:2',
+            'desconto_percentual' => 'decimal:2',
+            'desconto' => 'decimal:2',
             'numero_parcelas' => 'integer',
             'primeiro_vencimento' => 'date',
             'data_inicio' => 'date',
             'data_conclusao' => 'date',
         ];
+    }
+
+    /** Valor antes do desconto (null se o projeto ainda não tem valor). */
+    public function valorSemDesconto(): ?float
+    {
+        return $this->valor_final === null ? null : round((float) $this->valor_final + (float) $this->desconto, 2);
     }
 
     public function isParcelado(): bool

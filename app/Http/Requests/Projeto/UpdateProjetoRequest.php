@@ -38,7 +38,7 @@ class UpdateProjetoRequest extends StoreProjetoRequest
                 if ((float) $valor + 0.005 < $recebido) {
                     $validator->errors()->add(
                         'valor_final',
-                        'O valor total não pode ser menor que o já recebido (R$ ' . number_format($recebido, 2, ',', '.') . ').',
+                        'O valor com desconto não pode ser menor que o já recebido (R$ ' . number_format($recebido, 2, ',', '.') . ').',
                     );
                 }
             },

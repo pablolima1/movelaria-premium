@@ -62,6 +62,72 @@ class ProjetoCrudTest extends TestCase
         $this->assertNull($projeto->data_conclusao);
     }
 
+    public function test_desconto_em_percentual_reduz_o_valor_do_projeto_e_o_imposto(): void
+    {
+        $base = ['nome' => 'Cozinha', 'cliente_id' => $this->cliente->id, 'tipo_projeto_id' => $this->tipo->id, 'status' => 'agendado'];
+
+        $this->post('/projetos', $base + ['valor_final' => '15.000,00', 'desconto_percentual' => '5'])->assertSessionHasNoErrors();
+        $projeto = Projeto::latest('id')->first();
+        $this->assertSame('5.00', $projeto->desconto_percentual);
+        $this->assertSame('750.00', $projeto->desconto);
+        $this->assertSame('14250.00', $projeto->valor_final);
+        $this->assertSame(15000.0, $projeto->valorSemDesconto());
+
+        // Imposto (5%) sobre o valor com desconto: 14.250 × 5% = 712,50
+        $this->get(route('projetos.show', $projeto))->assertOk()
+            ->assertSee('R$ 14.250,00')
+            ->assertSee('desconto de 5% (R$ 750,00)')
+            ->assertSee('R$ 712,50');
+
+        // Aceita vírgula e o símbolo de %
+        $this->put(route('projetos.update', $projeto), $base + ['valor_final' => '10.000,00', 'desconto_percentual' => '2,5%', 'condicao_pagamento' => 'a_vista'])
+            ->assertSessionHasNoErrors();
+        $projeto->refresh();
+        $this->assertSame('2.50', $projeto->desconto_percentual);
+        $this->assertSame('9750.00', $projeto->valor_final);
+
+        // Zerar remove o desconto
+        $this->put(route('projetos.update', $projeto), $base + ['valor_final' => '10.000,00', 'desconto_percentual' => '0', 'condicao_pagamento' => 'a_vista'])
+            ->assertSessionHasNoErrors();
+        $projeto->refresh();
+        $this->assertSame('10000.00', $projeto->valor_final);
+        $this->assertNull($projeto->desconto);
+        $this->assertNull($projeto->desconto_percentual);
+    }
+
+    public function test_parcelas_dividem_o_valor_com_desconto(): void
+    {
+        $this->post('/projetos', [
+            'nome' => 'Cozinha', 'cliente_id' => $this->cliente->id, 'tipo_projeto_id' => $this->tipo->id, 'status' => 'agendado',
+            'valor_final' => '10.000,00', 'desconto_percentual' => '10',
+            'condicao_pagamento' => 'parcelado', 'numero_parcelas' => 3, 'primeiro_vencimento' => '2026-12-10',
+        ])->assertSessionHasNoErrors();
+
+        $projeto = Projeto::latest('id')->first();
+        $this->assertEqualsWithDelta(9000, (float) $projeto->parcelas()->sum('valor'), 0.001);
+        $this->assertSame(3000.0, $projeto->valorParcela());
+    }
+
+    public function test_validacoes_do_desconto(): void
+    {
+        $base = ['nome' => 'Cozinha', 'cliente_id' => $this->cliente->id, 'tipo_projeto_id' => $this->tipo->id, 'status' => 'agendado'];
+
+        $this->post('/projetos', $base + ['valor_final' => '1.000,00', 'desconto_percentual' => '101'])
+            ->assertSessionHasErrors(['desconto_percentual' => 'O desconto não pode passar de 100%.']);
+
+        $this->post('/projetos', $base + ['valor_final' => '1.000,00', 'desconto_percentual' => 'abc'])
+            ->assertSessionHasErrors('desconto_percentual');
+
+        $this->post('/projetos', $base + ['valor_final' => '', 'desconto_percentual' => '5'])
+            ->assertSessionHasErrors(['desconto_percentual' => 'Informe o valor total para aplicar um desconto.']);
+
+        // Entrada é comparada com o valor já com desconto (1.000 − 20% = 800)
+        $this->post('/projetos', $base + ['valor_final' => '1.000,00', 'desconto_percentual' => '20', 'entrada_valor' => '900,00', 'entrada_forma_pagamento' => 'pix', 'entrada_data' => '2026-06-01'])
+            ->assertSessionHasErrors('entrada_valor');
+
+        $this->assertSame(0, Projeto::count());
+    }
+
     public function test_valor_sem_centavos_e_interpretado_como_milhar(): void
     {
         $base = ['nome' => 'Cozinha', 'cliente_id' => $this->cliente->id, 'tipo_projeto_id' => $this->tipo->id, 'status' => 'agendado'];

@@ -38,6 +38,9 @@
         <span class="text-theme-xs text-gray-500 dark:text-gray-400">Valor total</span>
         <span class="text-lg font-bold text-gray-800 dark:text-white/90">{{ Formatter::money($f['valor_total']) }}</span>
     </div>
+    @if ($f['desconto'] > 0)
+        <p class="mt-0.5 text-right text-theme-xs text-gray-500 dark:text-gray-400">com desconto de {{ Formatter::percentCompact($f['desconto_percentual']) }}%</p>
+    @endif
     @if ($projeto->isParcelado())
         <p class="mt-0.5 text-right text-theme-xs text-gray-500 dark:text-gray-400">
             Parcelado em {{ $projeto->numero_parcelas }}x @if ($projeto->valorParcela()) de {{ Formatter::money($projeto->valorParcela()) }} @endif

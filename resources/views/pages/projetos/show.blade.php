@@ -77,6 +77,11 @@
             <div class="col-span-2 rounded-2xl border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-white/[0.03] sm:p-5 lg:col-span-1">
                 <p class="text-theme-xs text-gray-500 sm:text-sm dark:text-gray-400">Valor total</p>
                 <p class="mt-1 text-2xl font-bold text-gray-800 dark:text-white/90">{{ Formatter::money($f['valor_total']) }}</p>
+                @if ($f['desconto'] > 0)
+                    <p class="mt-0.5 text-theme-xs text-gray-500 dark:text-gray-400">
+                        <span class="line-through">{{ Formatter::money($projeto->valorSemDesconto()) }}</span> · desconto de {{ Formatter::percentCompact($f['desconto_percentual']) }}% ({{ Formatter::money($f['desconto']) }})
+                    </p>
+                @endif
                 @if (! is_null($f['progresso']))
                     <div class="mt-3 h-2 w-full overflow-hidden rounded-full bg-gray-200 dark:bg-gray-800">
                         <div class="h-full rounded-full bg-brand-500" style="width: {{ $f['progresso'] }}%"></div>

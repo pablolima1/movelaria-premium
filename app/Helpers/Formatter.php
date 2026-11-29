@@ -26,6 +26,16 @@ class Formatter
         return $sign . 'R$ ' . number_format($abs, 2, ',', '.');
     }
 
+    /** 5.00 -> "5", 2.50 -> "2,5" (sem zeros sobrando; para campos e textos curtos). */
+    public static function percentCompact(float|int|string|null $value): string
+    {
+        if ($value === null || $value === '') {
+            return '';
+        }
+
+        return rtrim(rtrim(number_format((float) $value, 2, ',', '.'), '0'), ',');
+    }
+
     public static function percent(float|int|string|null $value): string
     {
         return number_format((float) $value, 2, ',', '.') . '%';

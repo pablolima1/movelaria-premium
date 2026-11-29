@@ -5,7 +5,8 @@
         'cliente_id' => (string) old('cliente_id', ''),
         'tipo_projeto_id' => (string) old('tipo_projeto_id', ''),
         'status' => old('status', 'agendado'),
-        'valor_final' => \App\Helpers\Formatter::moneyInput(old('valor_final')),
+        'valor_final' => \App\Helpers\Formatter::moneyInput(old('valor_bruto', old('valor_final'))),
+        'desconto_percentual' => (string) old('desconto_percentual', ''),
         'condicao_pagamento' => old('condicao_pagamento', 'a_vista'),
         'numero_parcelas' => (string) old('numero_parcelas', ''),
         'primeiro_vencimento' => old('primeiro_vencimento') ?? '',
@@ -17,7 +18,7 @@
         'entrada_forma_pagamento' => old('entrada_forma_pagamento', 'pix'),
         'entrada_data' => old('entrada_data') ?? now()->toDateString(),
     ] : [
-        'nome' => '', 'cliente_id' => '', 'tipo_projeto_id' => '', 'status' => 'agendado', 'valor_final' => '',
+        'nome' => '', 'cliente_id' => '', 'tipo_projeto_id' => '', 'status' => 'agendado', 'valor_final' => '', 'desconto_percentual' => '',
         'condicao_pagamento' => 'a_vista', 'numero_parcelas' => '', 'primeiro_vencimento' => now()->toDateString(),
         'data_inicio' => now()->toDateString(), 'data_conclusao' => '', 'observacoes' => '',
         'tem_entrada' => false, 'entrada_valor' => '', 'entrada_forma_pagamento' => 'pix', 'entrada_data' => now()->toDateString(),
