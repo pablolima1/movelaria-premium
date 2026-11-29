@@ -5,10 +5,10 @@
         <div class="relative flex h-screen w-full flex-col justify-center sm:p-0 lg:flex-row dark:bg-gray-900">
             <!-- Form -->
             <div class="flex w-full flex-1 flex-col lg:w-1/2">
-                <div class="mx-auto w-full max-w-md pt-10">
+                <div class="mx-auto flex w-full max-w-md justify-center pt-10 lg:justify-start">
                     <a href="{{ route('login') }}" class="inline-flex items-center">
-                        <img src="{{ asset('images/logo/logo-movelaria-premium-black.png') }}" alt="{{ config('app.name') }}" class="h-16 w-auto object-contain dark:hidden" />
-                        <img src="{{ asset('images/logo/logo-movelaria-premium.png') }}" alt="{{ config('app.name') }}" class="hidden h-16 w-auto object-contain dark:block" />
+                        <img src="{{ asset('images/logo/logo-movelaria-premium-black.png') }}" alt="{{ config('app.name') }}" class="h-20 w-auto object-contain lg:h-16 dark:hidden" />
+                        <img src="{{ asset('images/logo/logo-movelaria-premium.png') }}" alt="{{ config('app.name') }}" class="hidden h-20 w-auto object-contain lg:h-16 dark:block" />
                     </a>
                 </div>
                 <div class="mx-auto flex w-full max-w-md flex-1 flex-col justify-center">
