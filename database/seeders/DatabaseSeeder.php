@@ -15,6 +15,7 @@ class DatabaseSeeder extends Seeder
             AdminUserSeeder::class,
             TiposProjetoSeeder::class,
             AliquotaImpostoSeeder::class,
+            MaquininhaSeeder::class,
         ]);
     }
 }

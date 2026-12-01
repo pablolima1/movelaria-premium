@@ -5,6 +5,7 @@ use App\Http\Controllers\ClienteController;
 use App\Http\Controllers\DespesaController;
 use App\Http\Controllers\DespesaEmpresaController;
 use App\Http\Controllers\HomeController;
+use App\Http\Controllers\MaquininhaController;
 use App\Http\Controllers\ParcelaController;
 use App\Http\Controllers\ProjetoController;
 use App\Http\Controllers\RecebimentoController;
@@ -26,6 +27,8 @@ Route::middleware('auth')->group(function () {
     Route::resource('aliquotas-imposto', AliquotaImpostoController::class)
         ->parameters(['aliquotas-imposto' => 'aliquota'])
         ->except(['create', 'edit', 'show']);
+
+    Route::resource('maquininhas', MaquininhaController::class)->except(['show']);
 
     Route::resource('projetos', ProjetoController::class)->except(['create', 'edit']);
 
