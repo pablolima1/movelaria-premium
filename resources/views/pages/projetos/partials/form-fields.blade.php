@@ -139,7 +139,7 @@
     <div class="sm:col-span-2">
         <label class="{{ $labelClass }}">Pagamento do cliente <span class="text-error-500">*</span></label>
         <input type="hidden" name="condicao_pagamento" :value="form.condicao_pagamento">
-        <div class="grid grid-cols-2 gap-2 rounded-xl bg-gray-100 p-1 dark:bg-white/[0.04]">
+        <div class="grid grid-cols-3 gap-1 rounded-xl bg-gray-100 p-1 dark:bg-white/[0.04]">
             @foreach (\App\Enums\CondicaoPagamento::options() as $value => $label)
                 <button type="button" @click="form.condicao_pagamento = '{{ $value }}'"
                     class="rounded-lg py-2.5 text-sm font-medium transition"
@@ -150,6 +150,10 @@
         </div>
         @include('pages.projetos.partials.field-error', ['field' => 'condicao_pagamento'])
     </div>
+
+    <template x-if="form.condicao_pagamento === 'cartao'">
+        @include('pages.projetos.partials.cartao-fields')
+    </template>
 
     <template x-if="form.condicao_pagamento === 'parcelado'">
         <div class="sm:col-span-2">

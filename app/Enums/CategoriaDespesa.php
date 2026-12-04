@@ -25,8 +25,15 @@ enum CategoriaDespesa: string
         };
     }
 
+    /** Despesa lançada automaticamente pelo pagamento do projeto no cartão. */
+    public const TAXA_MAQUININHA = 'taxa_maquininha';
+
     public static function labelFor(?string $value): string
     {
+        if ($value === self::TAXA_MAQUININHA) {
+            return 'Taxa da maquininha';
+        }
+
         return $value === null ? '—' : (self::tryFrom($value)?->label() ?? ucfirst(str_replace('_', ' ', $value)));
     }
 

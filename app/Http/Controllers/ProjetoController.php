@@ -41,7 +41,7 @@ class ProjetoController extends Controller
     {
         return view('pages.projetos.show', [
             'projeto' => $this->service->detalhe($projeto),
-            ...$this->service->formOptions(),
+            ...$this->service->formOptions($projeto),
         ]);
     }
 

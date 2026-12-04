@@ -51,6 +51,8 @@
                         <span class="font-medium text-gray-700 dark:text-gray-300">
                             @if ($projeto->isParcelado())
                                 Parcelado em {{ $projeto->numero_parcelas }}x @if ($projeto->valorParcela()) de {{ Formatter::money($projeto->valorParcela()) }} @endif
+                            @elseif ($projeto->isCartao())
+                                Cartão {{ $projeto->cartaoModalidadeLabel() }}
                             @else
                                 À vista
                             @endif
@@ -80,6 +82,12 @@
                 @if ($f['desconto'] > 0)
                     <p class="mt-0.5 text-theme-xs text-gray-500 dark:text-gray-400">
                         <span class="line-through">{{ Formatter::money($projeto->valorSemDesconto()) }}</span> · desconto de {{ Formatter::percentCompact($f['desconto_percentual']) }}% ({{ Formatter::money($f['desconto']) }})
+                    </p>
+                @endif
+                @if ($projeto->isCartao())
+                    <p class="mt-0.5 text-theme-xs text-gray-500 dark:text-gray-400">
+                        {{ $projeto->cartao_descricao }} · {{ \App\Models\Maquininha::modalidadeLabel($projeto->cartao_parcelas) }} ({{ Formatter::percent($projeto->cartao_taxa_percentual) }})
+                        · {{ $projeto->cartao_repasse === 'comprador' ? 'taxa repassada ao cliente (+ ' . Formatter::money($projeto->cartao_acrescimo) . ')' : 'taxa absorvida pela empresa' }}
                     </p>
                 @endif
                 @if (! is_null($f['progresso']))
@@ -242,6 +250,9 @@
                                     @if ($despesa->descricao) · {{ $despesa->descricao }} @endif
                                 </p>
                             </div>
+                            @if ($despesa->categoria === CategoriaDespesa::TAXA_MAQUININHA)
+                                <span class="shrink-0 rounded-full bg-gray-100 px-2.5 py-1 text-[11px] font-medium text-gray-600 dark:bg-white/5 dark:text-gray-300" title="Calculada pelo pagamento no cartão. Para alterar, edite o projeto.">Automática</span>
+                            @else
                             <div class="flex shrink-0 items-center gap-2">
                                 <button type="button" class="{{ $iconBtn }}" title="Editar despesa"
                                     @click="$dispatch('open-edit-despesa', @js([
@@ -260,6 +271,7 @@
                                     <button type="submit" class="{{ $iconBtnDanger }}" title="Excluir despesa">{!! $trashIcon !!}</button>
                                 </form>
                             </div>
+                            @endif
                         </li>
                     @empty
                         <li class="py-8 text-center">

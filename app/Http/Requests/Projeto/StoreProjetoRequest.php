@@ -4,8 +4,11 @@ namespace App\Http\Requests\Projeto;
 
 use App\Enums\CondicaoPagamento;
 use App\Enums\FormaPagamento;
+use App\Enums\RepasseJuros;
 use App\Enums\StatusProjeto;
 use App\Http\Requests\Concerns\NormalizesMoney;
+use App\Models\Maquininha;
+use App\Models\MaquininhaTaxa;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
@@ -35,8 +38,13 @@ class StoreProjetoRequest extends FormRequest
             $desconto = number_format($desconto, 2, '.', '');
         }
 
+        $cartao = $condicao === CondicaoPagamento::Cartao->value;
+
         $this->merge([
             'condicao_pagamento' => $condicao,
+            'maquininha_bandeira_id' => $cartao ? ($this->input('maquininha_bandeira_id') ?: null) : null,
+            'cartao_parcelas' => $cartao && $this->filled('cartao_parcelas') ? $this->input('cartao_parcelas') : null,
+            'cartao_repasse' => $cartao ? ($this->input('cartao_repasse') ?: null) : null,
             'numero_parcelas' => $condicao === CondicaoPagamento::Parcelado->value && $this->filled('numero_parcelas')
                 ? $this->input('numero_parcelas')
                 : null,
@@ -60,12 +68,16 @@ class StoreProjetoRequest extends FormRequest
             'tipo_projeto_id' => ['required', 'integer', $this->tipoProjetoRule()],
             'nome' => ['required', 'string', 'max:255'],
             'status' => ['required', Rule::enum(StatusProjeto::class)],
-            'valor_final' => ['nullable', 'numeric', 'min:0', 'max:9999999999.99'],
+            'valor_final' => ['nullable', 'required_if:condicao_pagamento,cartao', 'numeric', 'min:0', 'max:9999999999.99'],
             'desconto_percentual' => ['bail', 'nullable', 'prohibited_if:valor_bruto,null', 'numeric', 'gt:0', 'max:100'],
             'desconto' => ['nullable', 'numeric'],
             'condicao_pagamento' => ['required', Rule::enum(CondicaoPagamento::class)],
             'numero_parcelas' => ['nullable', 'required_if:condicao_pagamento,parcelado', 'integer', 'min:2', 'max:' . CondicaoPagamento::MAX_PARCELAS],
             'primeiro_vencimento' => ['nullable', 'required_if:condicao_pagamento,parcelado', 'date'],
+            // Cartão: bandeira + modalidade (0 = débito) + quem paga a taxa.
+            'maquininha_bandeira_id' => ['nullable', 'required_if:condicao_pagamento,cartao', 'integer', $this->bandeiraRule()],
+            'cartao_parcelas' => ['nullable', 'required_if:condicao_pagamento,cartao', 'integer', 'min:0', 'max:' . Maquininha::MAX_PARCELAS],
+            'cartao_repasse' => ['nullable', 'required_if:condicao_pagamento,cartao', Rule::enum(RepasseJuros::class)],
             'data_inicio' => ['nullable', 'date'],
             'data_conclusao' => ['nullable', 'date', 'after_or_equal:data_inicio'],
             'observacoes' => ['nullable', 'string'],
@@ -80,6 +92,7 @@ class StoreProjetoRequest extends FormRequest
     public function after(): array
     {
         return [
+            fn (Validator $validator) => $this->validarTaxaCartao($validator),
             function (Validator $validator) {
                 $total = $this->input('valor_final');
                 $entrada = $this->input('entrada_valor');
@@ -90,11 +103,43 @@ class StoreProjetoRequest extends FormRequest
 
                 if ((float) $entrada > (float) $total + 0.005) {
                     $validator->errors()->add('entrada_valor', 'A entrada não pode ser maior que o valor do projeto (já com desconto).');
-                } elseif ($this->input('condicao_pagamento') === CondicaoPagamento::Parcelado->value && (float) $entrada >= (float) $total - 0.005) {
+                } elseif (in_array($this->input('condicao_pagamento'), [CondicaoPagamento::Parcelado->value, CondicaoPagamento::Cartao->value], true) && (float) $entrada >= (float) $total - 0.005) {
                     $validator->errors()->add('entrada_valor', 'A entrada quita o projeto inteiro. Escolha "À vista" ou reduza a entrada.');
                 }
             },
         ];
+    }
+
+    /** A modalidade escolhida precisa ter taxa cadastrada na bandeira. */
+    protected function validarTaxaCartao(Validator $validator): void
+    {
+        if ($this->input('condicao_pagamento') !== CondicaoPagamento::Cartao->value
+            || $validator->errors()->hasAny(['maquininha_bandeira_id', 'cartao_parcelas'])
+            || $this->mantemCartaoAtual()) {
+            return;
+        }
+
+        $existe = MaquininhaTaxa::query()
+            ->where('maquininha_bandeira_id', $this->input('maquininha_bandeira_id'))
+            ->where('parcelas', $this->input('cartao_parcelas'))
+            ->exists();
+
+        if (! $existe) {
+            $validator->errors()->add('cartao_parcelas', 'Essa bandeira não tem taxa cadastrada para a modalidade escolhida.');
+        }
+    }
+
+    /** Na edição, manter a mesma bandeira e modalidade preserva a taxa gravada. */
+    protected function mantemCartaoAtual(): bool
+    {
+        return false;
+    }
+
+    /** Só bandeiras de maquininhas ativas. */
+    protected function bandeiraRule(): \Illuminate\Validation\Rules\Exists
+    {
+        return Rule::exists('maquininha_bandeiras', 'id')
+            ->where(fn ($q) => $q->whereIn('maquininha_id', Maquininha::query()->ativas()->select('id')));
     }
 
     public function attributes(): array
@@ -112,6 +157,9 @@ class StoreProjetoRequest extends FormRequest
             'data_inicio' => 'data de início',
             'data_conclusao' => 'data de conclusão',
             'observacoes' => 'observações',
+            'maquininha_bandeira_id' => 'bandeira do cartão',
+            'cartao_parcelas' => 'modalidade do cartão',
+            'cartao_repasse' => 'quem paga a taxa',
             'entrada_valor' => 'valor da entrada',
             'entrada_forma_pagamento' => 'forma de pagamento da entrada',
             'entrada_data' => 'data da entrada',
@@ -128,6 +176,11 @@ class StoreProjetoRequest extends FormRequest
             'desconto_percentual.prohibited_if' => 'Informe o valor total para aplicar um desconto.',
             'numero_parcelas.required_if' => 'Informe em quantas parcelas o cliente vai pagar.',
             'primeiro_vencimento.required_if' => 'Informe a data de vencimento da 1ª parcela.',
+            'valor_final.required_if' => 'Informe o valor total para calcular a taxa da maquininha.',
+            'maquininha_bandeira_id.required_if' => 'Escolha a bandeira do cartão.',
+            'maquininha_bandeira_id.exists' => 'Escolha uma bandeira de uma maquininha ativa.',
+            'cartao_parcelas.required_if' => 'Escolha débito ou em quantas vezes no crédito.',
+            'cartao_repasse.required_if' => 'Informe quem paga a taxa da maquininha.',
             'entrada_valor.gt' => 'Informe um valor de entrada maior que zero.',
             'entrada_forma_pagamento.required_with' => 'Informe como a entrada foi paga.',
             'entrada_data.required_with' => 'Informe a data em que a entrada foi paga.',

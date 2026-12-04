@@ -45,6 +45,8 @@
         <p class="mt-0.5 text-right text-theme-xs text-gray-500 dark:text-gray-400">
             Parcelado em {{ $projeto->numero_parcelas }}x @if ($projeto->valorParcela()) de {{ Formatter::money($projeto->valorParcela()) }} @endif
         </p>
+    @elseif ($projeto->isCartao())
+        <p class="mt-0.5 text-right text-theme-xs text-gray-500 dark:text-gray-400">Cartão {{ $projeto->cartaoModalidadeLabel() }}</p>
     @endif
 
     @if (! is_null($f['progresso']))

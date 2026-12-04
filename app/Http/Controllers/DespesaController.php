@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\CategoriaDespesa;
 use App\Http\Requests\Despesa\StoreDespesaRequest;
 use App\Http\Requests\Despesa\UpdateDespesaRequest;
 use App\Models\Despesa;
@@ -24,6 +25,10 @@ class DespesaController extends Controller
 
     public function update(UpdateDespesaRequest $request, Projeto $projeto, Despesa $despesa): RedirectResponse
     {
+        if ($despesa->categoria === CategoriaDespesa::TAXA_MAQUININHA) {
+            return $this->taxaAutomatica();
+        }
+
         $this->service->update($despesa, $request->validated());
 
         return back()->with('success', 'Despesa atualizada com sucesso.');
@@ -31,8 +36,18 @@ class DespesaController extends Controller
 
     public function destroy(Projeto $projeto, Despesa $despesa): RedirectResponse
     {
+        if ($despesa->categoria === CategoriaDespesa::TAXA_MAQUININHA) {
+            return $this->taxaAutomatica();
+        }
+
         $this->service->delete($despesa);
 
         return back()->with('success', 'Despesa excluída com sucesso.');
+    }
+
+    /** A taxa da maquininha é mantida pelo pagamento do projeto. */
+    private function taxaAutomatica(): RedirectResponse
+    {
+        return back()->with('error', 'A taxa da maquininha é calculada pelo pagamento do projeto. Para alterá-la, edite o projeto.');
     }
 }

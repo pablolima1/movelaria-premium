@@ -25,6 +25,7 @@ class UpdateProjetoRequest extends StoreProjetoRequest
     public function after(): array
     {
         return [
+            fn (Validator $validator) => $this->validarTaxaCartao($validator),
             fn (Validator $validator) => $this->validarParcelasPagas($validator),
             function (Validator $validator) {
                 $projeto = $this->projeto();
@@ -43,6 +44,27 @@ class UpdateProjetoRequest extends StoreProjetoRequest
                 }
             },
         ];
+    }
+
+    protected function mantemCartaoAtual(): bool
+    {
+        $projeto = $this->projeto();
+
+        return $projeto !== null
+            && $projeto->isCartao()
+            && (int) $projeto->maquininha_bandeira_id === (int) $this->input('maquininha_bandeira_id')
+            && $projeto->cartao_parcelas === (int) $this->input('cartao_parcelas');
+    }
+
+    /** Aceita manter a bandeira atual mesmo que a maquininha tenha sido desativada. */
+    protected function bandeiraRule(): Exists
+    {
+        $atual = $this->projeto()?->maquininha_bandeira_id;
+
+        return Rule::exists('maquininha_bandeiras', 'id')->where(function ($query) use ($atual) {
+            $query->whereIn('maquininha_id', \App\Models\Maquininha::query()->ativas()->select('id'))
+                ->when($atual, fn ($q) => $q->orWhere('id', $atual));
+        });
     }
 
     /**

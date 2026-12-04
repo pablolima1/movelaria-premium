@@ -1,5 +1,15 @@
 @php
     $reopen = old('_modal') === 'projeto-edit';
+    // Parte do valor que não passa no cartão (mesma regra do ProjetoService::update).
+    $cartaoFora = $projeto->isCartao()
+        ? round((float) $projeto->valor_final - (float) $projeto->cartao_valor, 2)
+        : round((float) $projeto->recebimentos->sum('valor'), 2);
+    $cartaoSnapshot = $projeto->isCartao() ? [
+        'bandeira_id' => $projeto->maquininha_bandeira_id,
+        'parcelas' => $projeto->cartao_parcelas,
+        'percentual' => (float) $projeto->cartao_taxa_percentual,
+    ] : null;
+    $primeiraBandeira = (string) ($maquininhasCartao[0]['bandeiras'][0]['id'] ?? '');
     $initial = $reopen ? [
         'nome' => old('nome', ''),
         'cliente_id' => (string) old('cliente_id', ''),
@@ -13,6 +23,11 @@
         'data_inicio' => old('data_inicio') ?? '',
         'data_conclusao' => old('data_conclusao') ?? '',
         'observacoes' => old('observacoes') ?? '',
+        'maquininha_bandeira_id' => (string) old('maquininha_bandeira_id', ''),
+        'cartao_parcelas' => (string) old('cartao_parcelas', ''),
+        'cartao_repasse' => old('cartao_repasse') ?? 'comprador',
+        'cartao_fora' => $cartaoFora,
+        'cartao_snapshot' => $cartaoSnapshot,
     ] : [
         'nome' => $projeto->nome,
         'cliente_id' => (string) $projeto->cliente_id,
@@ -26,6 +41,11 @@
         'data_inicio' => $projeto->data_inicio?->format('Y-m-d') ?? '',
         'data_conclusao' => $projeto->data_conclusao?->format('Y-m-d') ?? '',
         'observacoes' => $projeto->observacoes ?? '',
+        'maquininha_bandeira_id' => (string) ($projeto->maquininha_bandeira_id ?? $primeiraBandeira),
+        'cartao_parcelas' => $projeto->isCartao() ? (string) $projeto->cartao_parcelas : '',
+        'cartao_repasse' => $projeto->cartao_repasse ?? 'comprador',
+        'cartao_fora' => $cartaoFora,
+        'cartao_snapshot' => $cartaoSnapshot,
     ];
 @endphp
 

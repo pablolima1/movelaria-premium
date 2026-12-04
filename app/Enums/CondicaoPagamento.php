@@ -7,6 +7,7 @@ enum CondicaoPagamento: string
 {
     case AVista = 'a_vista';
     case Parcelado = 'parcelado';
+    case Cartao = 'cartao';
 
     public const MAX_PARCELAS = 24;
 
@@ -15,6 +16,7 @@ enum CondicaoPagamento: string
         return match ($this) {
             self::AVista => 'À vista',
             self::Parcelado => 'Parcelado',
+            self::Cartao => 'Cartão',
         };
     }
 

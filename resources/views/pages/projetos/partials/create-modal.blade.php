@@ -1,4 +1,5 @@
 @php
+    $primeiraBandeira = (string) ($maquininhasCartao[0]['bandeiras'][0]['id'] ?? '');
     $reopen = old('_modal') === 'projeto-create';
     $initial = $reopen ? [
         'nome' => old('nome', ''),
@@ -17,11 +18,18 @@
         'entrada_valor' => \App\Helpers\Formatter::moneyInput(old('entrada_valor')),
         'entrada_forma_pagamento' => old('entrada_forma_pagamento', 'pix'),
         'entrada_data' => old('entrada_data') ?? now()->toDateString(),
+        'maquininha_bandeira_id' => (string) old('maquininha_bandeira_id', $primeiraBandeira),
+        'cartao_parcelas' => (string) old('cartao_parcelas', ''),
+        'cartao_repasse' => old('cartao_repasse') ?? 'comprador',
+        'cartao_fora' => null,
+        'cartao_snapshot' => null,
     ] : [
         'nome' => '', 'cliente_id' => '', 'tipo_projeto_id' => '', 'status' => 'agendado', 'valor_final' => '', 'desconto_percentual' => '',
         'condicao_pagamento' => 'a_vista', 'numero_parcelas' => '', 'primeiro_vencimento' => now()->toDateString(),
         'data_inicio' => now()->toDateString(), 'data_conclusao' => '', 'observacoes' => '',
         'tem_entrada' => false, 'entrada_valor' => '', 'entrada_forma_pagamento' => 'pix', 'entrada_data' => now()->toDateString(),
+        'maquininha_bandeira_id' => $primeiraBandeira, 'cartao_parcelas' => '', 'cartao_repasse' => 'comprador',
+        'cartao_fora' => null, 'cartao_snapshot' => null,
     ];
 @endphp
 
