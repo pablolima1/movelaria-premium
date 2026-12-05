@@ -30,7 +30,7 @@ class DashboardService
 
         $meses = [];
         for ($m = 1; $m <= 12; $m++) {
-            $meses[$m] = ['entrou' => 0, 'material' => 0, 'imposto' => 0, 'fixas' => 0, 'mensais' => 0];
+            $meses[$m] = ['entrou' => 0, 'material' => 0, 'imposto' => 0, 'base_imposto' => 0, 'fixas' => 0, 'mensais' => 0];
         }
 
         foreach ($this->repository->recebimentosEntre($inicioAno, $fimAno) as $recebimento) {
@@ -43,6 +43,9 @@ class DashboardService
 
             $meses[$m]['entrou'] += $centavos;
             $meses[$m]['imposto'] += (int) round($centavos * $aliquota / 100);
+            if ($aliquota > 0) {
+                $meses[$m]['base_imposto'] += $centavos; // valor sobre o qual o imposto incidiu
+            }
         }
 
         foreach ($this->repository->despesasEntre($inicioAno, $fimAno) as $despesa) {
@@ -56,7 +59,7 @@ class DashboardService
         }
 
         $serie = [];
-        $totalAno = ['entrou' => 0, 'material' => 0, 'imposto' => 0, 'fixas' => 0, 'mensais' => 0];
+        $totalAno = ['entrou' => 0, 'material' => 0, 'imposto' => 0, 'base_imposto' => 0, 'fixas' => 0, 'mensais' => 0];
         foreach ($meses as $m => $valores) {
             $serie[$m] = $this->resumo($valores);
             foreach ($totalAno as $k => $_) {
@@ -133,14 +136,23 @@ class DashboardService
     {
         return $this->repository
             ->projetosComRecebimentoEntre($mes->startOfMonth(), $mes->endOfMonth())
-            ->map(fn (Projeto $projeto) => [
-                'id' => $projeto->id,
-                'nome' => $projeto->nome,
-                'cliente' => $projeto->cliente?->nome,
-                'tipo' => $projeto->tipoProjeto?->nome,
-                'status' => $projeto->status,
-                'recebido_mes' => $this->toCents($projeto->recebido_periodo) / 100,
-            ] + $this->financeiro->resumo($projeto))
+            ->map(function (Projeto $projeto) {
+                $resumo = $this->financeiro->resumo($projeto);
+                // Imposto do mês: só sobre o que entrou no mês, fora dinheiro/cheque.
+                $baseMes = max(0, $this->toCents($projeto->recebido_periodo) - $this->toCents($projeto->recebido_isento_periodo));
+
+                return [
+                    'id' => $projeto->id,
+                    'nome' => $projeto->nome,
+                    'cliente' => $projeto->cliente?->nome,
+                    'tipo' => $projeto->tipoProjeto?->nome,
+                    'status' => $projeto->status,
+                    'recebido_mes' => $this->toCents($projeto->recebido_periodo) / 100,
+                    'base_imposto_mes' => $baseMes / 100,
+                    'imposto_mes' => (int) round($baseMes * ($resumo['aliquota'] ?? 0) / 100) / 100,
+                    'despesas_qtd' => (int) $projeto->despesas_qtd,
+                ] + $resumo;
+            })
             ->all();
     }
 
@@ -153,6 +165,7 @@ class DashboardService
             'entrou' => $centavos['entrou'] / 100,
             'material' => $centavos['material'] / 100,
             'imposto' => $centavos['imposto'] / 100,
+            'base_imposto' => $centavos['base_imposto'] / 100,
             'despesas_fixas' => $centavos['fixas'] / 100,
             'despesas_mensais' => $centavos['mensais'] / 100,
             'despesas_empresa' => $despesasEmpresa / 100,

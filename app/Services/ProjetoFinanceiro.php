@@ -46,6 +46,7 @@ class ProjetoFinanceiro
             'a_receber' => max(0, $total - $recebido) / 100,
             'recebido_isento' => $isento / 100,
             'material' => $material / 100,
+            'base_imposto' => $baseImposto / 100,
             'imposto' => $imposto / 100,
             'lucro_liquido' => ($total - $material - $imposto) / 100,
             'progresso' => $total > 0 ? min(100, (int) round($recebido / $total * 100)) : null,

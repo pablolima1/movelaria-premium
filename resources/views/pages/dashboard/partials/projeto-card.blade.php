@@ -25,6 +25,13 @@
             <span class="text-theme-xs text-gray-500 dark:text-gray-400">Entrou no mês</span>
             <span class="text-lg font-bold text-gray-800 dark:text-white/90">{{ Formatter::money($projeto['recebido_mes']) }}</span>
         </div>
+        <p class="mt-1 text-theme-xs text-gray-500 dark:text-gray-400">
+            Imposto do mês: <span class="font-medium text-gray-700 dark:text-gray-300">{{ Formatter::money($projeto['imposto_mes']) }}</span>
+            sobre {{ Formatter::money($projeto['base_imposto_mes']) }}
+            @if ($projeto['base_imposto_mes'] < $projeto['recebido_mes'])
+                (sem dinheiro/cheque)
+            @endif
+        </p>
         @if (! is_null($projeto['progresso']))
             <div class="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-gray-200 dark:bg-gray-800">
                 <div class="h-full rounded-full bg-brand-500" style="width: {{ $projeto['progresso'] }}%"></div>
@@ -41,7 +48,10 @@
             <dd class="font-medium text-gray-800 dark:text-white/90">{{ Formatter::money($projeto['valor_total']) }}</dd>
         </div>
         <div class="flex justify-between gap-2">
-            <dt class="text-gray-500 dark:text-gray-400">Material</dt>
+            <dt class="text-gray-500 dark:text-gray-400">
+                Despesas do projeto
+                <span class="block text-theme-xs">{{ $projeto['despesas_qtd'] }} {{ $projeto['despesas_qtd'] === 1 ? 'lançamento' : 'lançamentos' }}</span>
+            </dt>
             <dd class="font-medium text-gray-800 dark:text-white/90">− {{ Formatter::money($projeto['material']) }}</dd>
         </div>
         <div class="flex justify-between gap-2">
@@ -50,6 +60,7 @@
                 @if (! is_null($projeto['aliquota']))
                     <span class="text-theme-xs">({{ Formatter::percent($projeto['aliquota']) }})</span>
                 @endif
+                <span class="block text-theme-xs">sobre {{ Formatter::money($projeto['base_imposto']) }} do valor total</span>
                 @if ($projeto['recebido_isento'] > 0)
                     <span class="block text-theme-xs">sem imposto em {{ Formatter::money($projeto['recebido_isento']) }} (dinheiro/cheque)</span>
                 @endif
@@ -57,7 +68,7 @@
             <dd class="font-medium text-gray-800 dark:text-white/90">− {{ Formatter::money($projeto['imposto']) }}</dd>
         </div>
         <div class="flex items-center justify-between gap-2 border-t border-gray-100 pt-2 dark:border-gray-800">
-            <dt class="font-medium text-gray-700 dark:text-gray-300">Lucro líquido</dt>
+            <dt class="font-medium text-gray-700 dark:text-gray-300">Lucro líquido do projeto</dt>
             <dd class="text-base font-bold {{ $negativo ? 'text-error-600 dark:text-error-500' : 'text-success-600 dark:text-success-500' }}">
                 {{ Formatter::money($projeto['lucro_liquido']) }}
             </dd>

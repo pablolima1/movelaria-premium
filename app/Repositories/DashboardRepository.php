@@ -49,7 +49,10 @@ class DashboardRepository
             ->withSum('recebimentos as recebido_total', 'valor')
             ->withSum(['recebimentos as recebido_isento' => fn ($q) => $q->whereIn('forma_pagamento', FormaPagamento::isentasImposto())], 'valor')
             ->withSum(['recebimentos as recebido_periodo' => fn ($q) => $q->whereBetween('data_recebimento', $periodo)], 'valor')
+            ->withSum(['recebimentos as recebido_isento_periodo' => fn ($q) => $q->whereBetween('data_recebimento', $periodo)
+                ->whereIn('forma_pagamento', FormaPagamento::isentasImposto())], 'valor')
             ->withSum(['despesas as material_total' => fn ($q) => $q->where('categoria', '!=', self::CATEGORIA_IMPOSTO)], 'valor')
+            ->withCount(['despesas as despesas_qtd' => fn ($q) => $q->where('categoria', '!=', self::CATEGORIA_IMPOSTO)])
             ->orderByDesc('recebido_periodo')
             ->orderBy('nome')
             ->get();

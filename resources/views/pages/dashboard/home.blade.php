@@ -42,7 +42,7 @@
                     'value' => $resumoAno['imposto'],
                     'variant' => 'warning',
                     'icon' => 'imposto',
-                    'hint' => 'Não incide sobre dinheiro e cheque',
+                    'hint' => 'Sobre ' . Formatter::moneyShort($resumoAno['base_imposto']) . ' recebidos (fora dinheiro/cheque)',
                 ])
             </div>
 
@@ -61,7 +61,7 @@
                 @foreach ([
                     ['Entrou', $resumoMes['entrou'], 'text-gray-800 dark:text-white/90'],
                     ['Material', $resumoMes['material'], 'text-gray-800 dark:text-white/90'],
-                    ['Imposto', $resumoMes['imposto'], 'text-gray-800 dark:text-white/90'],
+                    ['Imposto', $resumoMes['imposto'], 'text-gray-800 dark:text-white/90', null, 'sobre ' . Formatter::moneyShort($resumoMes['base_imposto']) . ' recebidos'],
                     ['Despesas da empresa', $resumoMes['despesas_empresa'], 'text-gray-800 dark:text-white/90', route('despesas-empresa.index', ['mes' => $mes->format('Y-m')])],
                     ['Lucro líquido', $resumoMes['lucro_liquido'], $resumoMes['lucro_liquido'] < 0 ? 'text-error-600 dark:text-error-500' : 'text-success-600 dark:text-success-500'],
                 ] as $item)
@@ -77,6 +77,9 @@
                         <p class="mt-0.5 text-base font-semibold {{ $cor }}" title="{{ Formatter::money($valor) }}">
                             {{ Formatter::moneyShort($valor) }}
                         </p>
+                        @isset($item[4])
+                            <p class="text-theme-xs text-gray-500 dark:text-gray-400">{{ $item[4] }}</p>
+                        @endisset
                     </div>
                 @endforeach
             </div>

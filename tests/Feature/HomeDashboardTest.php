@@ -118,7 +118,10 @@ class HomeDashboardTest extends TestCase
         $this->assertEquals(6000, $card['recebido_isento']);
         $this->assertEquals(180, $card['imposto']);
         $this->assertEquals(9820, $card['lucro_liquido']);
-        $response->assertSee('Não incide sobre dinheiro e cheque');
+        $this->assertEquals(4000, $response->viewData('resumoMes')['base_imposto']);
+        $this->assertEquals(4000, $card['base_imposto_mes']);
+        $this->assertEquals(180, $card['imposto_mes']);
+        $response->assertSee('recebidos (fora dinheiro/cheque)');
 
         // Mesmo cálculo na tela do projeto
         $this->get(route('projetos.show', $c))->assertOk()
@@ -129,6 +132,27 @@ class HomeDashboardTest extends TestCase
     private function recebimento(Projeto $projeto, float $valor, string $data, string $forma = 'pix'): void
     {
         Recebimento::create(['projeto_id' => $projeto->id, 'valor' => $valor, 'forma_pagamento' => $forma, 'data_recebimento' => $data]);
+    }
+
+    public function test_card_mostra_imposto_do_mes_sobre_o_que_entrou_e_total_de_despesas(): void
+    {
+        // Projeto de 15.000 a 4,5% que recebeu só 5.000 em agosto.
+        $p = Projeto::create(['cliente_id' => Cliente::first()->id, 'tipo_projeto_id' => TipoProjeto::first()->id, 'nome' => 'Projeto 15k', 'valor_final' => 15000, 'data_inicio' => '2026-08-01']);
+        $this->recebimento($p, 5000, '2026-08-10', 'pix');
+        $this->despesa($p, 2000, '2026-08-02', 'material');
+        $this->despesa($p, 500, '2026-08-03', 'frete');
+
+        $response = $this->get('/home?mes=2026-08')->assertOk();
+        $card = collect($response->viewData('projetosDoMes'))->firstWhere('nome', 'Projeto 15k');
+
+        $this->assertEquals(5000, $card['base_imposto_mes']);
+        $this->assertEquals(225, $card['imposto_mes']);
+        $this->assertEquals(15000, $card['base_imposto']);
+        $this->assertEquals(675, $card['imposto']);
+        $this->assertEquals(2500, $card['material']);
+        $this->assertSame(2, $card['despesas_qtd']);
+        $this->assertEquals(5000, $response->viewData('resumoMes')['base_imposto']);
+        $response->assertSee('Despesas do projeto')->assertSee('2 lançamentos')->assertSee('R$ 225,00');
     }
 
     private function despesa(Projeto $projeto, float $valor, string $data, string $categoria = 'material'): void
