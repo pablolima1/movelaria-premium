@@ -152,4 +152,19 @@ class DespesaEmpresaTest extends TestCase
         $this->assertEquals(1800, $ano['despesas_mensais']);
         $this->assertEquals(10000 - 7800, $ano['lucro_liquido']);
     }
+
+    public function test_despesa_fixa_aparece_em_mes_futuro_na_home(): void
+    {
+        // Hoje é 11/2026; fixa vigente desde 11/2026, consultando 2027.
+        DespesaFixa::create(['descricao' => 'Aluguel', 'valor' => 2000, 'vigente_desde' => '2026-11-01']);
+
+        $jan = $this->get('/home?mes=2027-01')->assertOk();
+        $this->assertEquals(2000, $jan->viewData('resumoMes')['despesas_fixas']);
+        $this->assertEquals(2000, $jan->viewData('resumoAno')['despesas_fixas']);
+
+        // Ano até o mês visualizado: jan, fev e mar.
+        $mar = $this->get('/home?mes=2027-03')->assertOk();
+        $this->assertEquals(2000, $mar->viewData('resumoMes')['despesas_fixas']);
+        $this->assertEquals(6000, $mar->viewData('resumoAno')['despesas_fixas']);
+    }
 }

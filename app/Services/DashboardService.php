@@ -48,7 +48,7 @@ class DashboardService
         }
 
         // Despesas da empresa (aluguel, gasolina, funcionários...) saem do lucro do mês.
-        foreach ($this->despesasEmpresa->totaisDoAno($mes->year) as $m => $valores) {
+        foreach ($this->despesasEmpresa->totaisDoAno($mes) as $m => $valores) {
             $meses[$m]['fixas'] = $valores['fixas'];
             $meses[$m]['mensais'] = $valores['mensais'];
         }

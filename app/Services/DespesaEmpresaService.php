@@ -42,13 +42,14 @@ class DespesaEmpresaService
 
     /**
      * Totais em centavos por mês do ano: [mes => ['fixas' => int, 'mensais' => int]].
-     * Despesas fixas só contam até o mês atual: meses futuros ainda não aconteceram.
+     * Despesas fixas contam até o mês atual ou até o mês visualizado, o que vier depois:
+     * assim um mês futuro consultado mostra a fixa dele, sem somar meses além dele no ano.
      */
-    public function totaisDoAno(int $ano): array
+    public function totaisDoAno(CarbonImmutable $mesVisualizado): array
     {
-        $inicio = CarbonImmutable::create($ano, 1, 1);
+        $inicio = $mesVisualizado->startOfYear()->startOfDay();
         $fim = $inicio->endOfYear();
-        $mesAtual = CarbonImmutable::now()->startOfMonth();
+        $limite = CarbonImmutable::now()->startOfMonth()->max($mesVisualizado->startOfMonth());
 
         $totais = [];
         for ($m = 1; $m <= 12; $m++) {
@@ -58,7 +59,7 @@ class DespesaEmpresaService
         $fixas = $this->repository->fixasVigentesEntre($inicio, $fim);
         for ($m = 1; $m <= 12; $m++) {
             $mes = $inicio->setMonth($m);
-            if ($mes->greaterThan($mesAtual)) {
+            if ($mes->greaterThan($limite)) {
                 break;
             }
 
