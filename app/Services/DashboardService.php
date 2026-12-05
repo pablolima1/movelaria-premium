@@ -3,6 +3,8 @@
 namespace App\Services;
 
 use App\Enums\FormaPagamento;
+use App\Enums\StatusParcela;
+use App\Models\Parcela;
 use App\Models\Projeto;
 use App\Repositories\DashboardRepository;
 use Carbon\CarbonImmutable;
@@ -68,7 +70,63 @@ class DashboardService
             'resumoMes' => $serie[$mes->month],
             'serieMensal' => $serie,
             'projetosDoMes' => $this->projetosDoMes($mes),
+            'previsao' => $this->previsaoDoMes($mes),
         ];
+    }
+
+    /**
+     * Previsão de entradas: parcelas que vencem no mês, agrupadas por projeto,
+     * com o total previsto, o que já foi recebido e o que falta receber.
+     */
+    private function previsaoDoMes(CarbonImmutable $mes): array
+    {
+        $totais = ['previsto' => 0, 'recebido' => 0, 'a_receber' => 0, 'atrasado' => 0];
+        $projetos = [];
+
+        foreach ($this->repository->parcelasComVencimentoEntre($mes->startOfMonth(), $mes->endOfMonth()) as $parcela) {
+            /** @var Parcela $parcela */
+            $centavos = $this->toCents($parcela->valor);
+            $status = $parcela->status();
+            $id = $parcela->projeto_id;
+
+            $projetos[$id] ??= [
+                'id' => $id,
+                'nome' => $parcela->projeto->nome,
+                'cliente' => $parcela->projeto->cliente?->nome,
+                'numero_parcelas' => $parcela->projeto->numero_parcelas,
+                'parcelas' => [],
+                'previsto' => 0,
+                'a_receber' => 0,
+            ];
+            $projetos[$id]['parcelas'][] = [
+                'numero' => $parcela->numero,
+                'valor' => $centavos / 100,
+                'vencimento' => $parcela->vencimento,
+                'status' => $status,
+            ];
+            $projetos[$id]['previsto'] += $centavos;
+            $totais['previsto'] += $centavos;
+
+            if ($status === StatusParcela::Paga) {
+                $totais['recebido'] += $centavos;
+            } else {
+                $projetos[$id]['a_receber'] += $centavos;
+                $totais['a_receber'] += $centavos;
+                if ($status === StatusParcela::Atrasada) {
+                    $totais['atrasado'] += $centavos;
+                }
+            }
+        }
+
+        $projetos = array_map(fn (array $p) => [
+            'previsto' => $p['previsto'] / 100,
+            'a_receber' => $p['a_receber'] / 100,
+        ] + $p, array_values($projetos));
+
+        return [
+            'projetos' => $projetos,
+            'qtd_parcelas' => array_sum(array_map(fn ($p) => count($p['parcelas']), $projetos)),
+        ] + array_map(fn (int $c) => $c / 100, $totais);
     }
 
     private function projetosDoMes(CarbonImmutable $mes): array

@@ -99,5 +99,7 @@
                 </div>
             @endif
         </section>
+
+        @include('pages.dashboard.partials.previsao-parcelas')
     </div>
 @endsection

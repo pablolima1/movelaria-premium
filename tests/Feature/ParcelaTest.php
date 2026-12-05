@@ -212,4 +212,50 @@ class ParcelaTest extends TestCase
 
         $this->assertSame(0, Projeto::count());
     }
+
+    public function test_home_mostra_previsao_de_parcelas_do_mes_por_projeto(): void
+    {
+        // 4x de 2.000 de janeiro a abril/2027
+        $this->criar(['nome' => 'Cozinha A', 'valor_final' => '8.000,00', 'numero_parcelas' => 4, 'primeiro_vencimento' => '2027-01-10']);
+        $this->criar(['nome' => 'Quarto B', 'valor_final' => '3.000,00', 'numero_parcelas' => 2, 'primeiro_vencimento' => '2027-01-20']);
+        $this->criar(['nome' => 'Orcamento C', 'status' => 'orcamento', 'primeiro_vencimento' => '2027-01-15']);
+        $this->criar(['nome' => 'Cancelado D', 'status' => 'cancelado', 'primeiro_vencimento' => '2027-01-15']);
+
+        foreach (['2027-01', '2027-02'] as $mes) {
+            $previsao = $this->get("/home?mes={$mes}")->assertOk()->assertSee('Cozinha A')->viewData('previsao');
+            $this->assertEquals(3500, $previsao['previsto']);
+            $this->assertEquals(3500, $previsao['a_receber']);
+            $this->assertEquals(0, $previsao['recebido']);
+            $this->assertSame(['Cozinha A', 'Quarto B'], array_column($previsao['projetos'], 'nome'));
+        }
+
+        foreach (['2027-03', '2027-04'] as $mes) {
+            $previsao = $this->get("/home?mes={$mes}")->viewData('previsao');
+            $this->assertEquals(2000, $previsao['previsto']);
+            $this->assertSame(['Cozinha A'], array_column($previsao['projetos'], 'nome'));
+        }
+
+        $this->assertSame([], $this->get('/home?mes=2027-05')->viewData('previsao')['projetos']);
+    }
+
+    public function test_previsao_separa_recebido_atrasado_e_a_receber(): void
+    {
+        // Hoje é 24/11/2026: parcelas de 05/11 e 30/11
+        $projeto = $this->criar(['valor_final' => '3.000,00', 'numero_parcelas' => 3, 'primeiro_vencimento' => '2026-10-05']);
+        $outro = $this->criar(['nome' => 'Sala', 'valor_final' => '1.000,00', 'numero_parcelas' => 2, 'primeiro_vencimento' => '2026-11-30']);
+
+        $paga = $projeto->parcelas()->where('numero', 2)->first(); // vence 05/11
+        $this->post("/parcelas/{$paga->id}/receber", ['data_recebimento' => '2026-11-05', 'forma_pagamento' => 'pix']);
+        $projeto->parcelas()->where('numero', 1)->first()->update(['vencimento' => '2026-11-01']); // atrasada
+
+        $previsao = $this->get('/home?mes=2026-11')->viewData('previsao');
+        $this->assertEquals(2500, $previsao['previsto']);
+        $this->assertEquals(1000, $previsao['recebido']);
+        $this->assertEquals(1500, $previsao['a_receber']);
+        $this->assertEquals(1000, $previsao['atrasado']);
+        $this->assertSame(3, $previsao['qtd_parcelas']);
+        $this->assertEquals(2000, $previsao['projetos'][0]['previsto']);
+        $this->assertEquals(1000, $previsao['projetos'][0]['a_receber']);
+        $this->assertSame($outro->id, $previsao['projetos'][1]['id']);
+    }
 }

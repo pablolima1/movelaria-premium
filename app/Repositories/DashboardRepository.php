@@ -3,8 +3,10 @@
 namespace App\Repositories;
 
 use App\Enums\FormaPagamento;
+use App\Enums\StatusProjeto;
 use App\Models\AliquotaImposto;
 use App\Models\Despesa;
+use App\Models\Parcela;
 use App\Models\Projeto;
 use App\Models\Recebimento;
 use Carbon\CarbonInterface;
@@ -50,6 +52,22 @@ class DashboardRepository
             ->withSum(['despesas as material_total' => fn ($q) => $q->where('categoria', '!=', self::CATEGORIA_IMPOSTO)], 'valor')
             ->orderByDesc('recebido_periodo')
             ->orderBy('nome')
+            ->get();
+    }
+
+    /** Parcelas que vencem no período, de pedidos (ignora orçamentos e cancelados). */
+    public function parcelasComVencimentoEntre(CarbonInterface $inicio, CarbonInterface $fim): Collection
+    {
+        return Parcela::query()
+            ->whereDate('vencimento', '>=', $inicio->toDateString())
+            ->whereDate('vencimento', '<=', $fim->toDateString())
+            ->whereHas('projeto', fn ($q) => $q->whereNotIn('status', [
+                StatusProjeto::Orcamento->value,
+                StatusProjeto::Cancelado->value,
+            ]))
+            ->with(['projeto:id,nome,cliente_id,numero_parcelas', 'projeto.cliente:id,nome'])
+            ->orderBy('vencimento')
+            ->orderBy('id')
             ->get();
     }
 }
