@@ -5,6 +5,8 @@ namespace Tests\Feature;
 use App\Models\AliquotaImposto;
 use App\Models\Cliente;
 use App\Models\Despesa;
+use App\Models\DespesaFixa;
+use App\Models\DespesaMensal;
 use App\Models\Projeto;
 use App\Models\Recebimento;
 use App\Models\TipoProjeto;
@@ -153,6 +155,35 @@ class HomeDashboardTest extends TestCase
         $this->assertSame(2, $card['despesas_qtd']);
         $this->assertEquals(5000, $response->viewData('resumoMes')['base_imposto']);
         $response->assertSee('Despesas do projeto')->assertSee('2 lançamentos')->assertSee('R$ 225,00');
+    }
+
+    public function test_detalhes_do_mes_listam_os_lancamentos_de_cada_valor(): void
+    {
+        $c = Projeto::create(['cliente_id' => Cliente::first()->id, 'tipo_projeto_id' => TipoProjeto::first()->id, 'nome' => 'Projeto Detalhe', 'valor_final' => 10000, 'data_inicio' => '2026-08-01']);
+        $this->recebimento($c, 4000, '2026-08-05', 'pix');
+        $this->recebimento($c, 1000, '2026-08-06', 'dinheiro');
+        Despesa::create(['projeto_id' => $c->id, 'categoria' => 'material', 'descricao' => 'MDF branco', 'valor' => 1200, 'data_despesa' => '2026-08-03']);
+        DespesaMensal::create(['categoria' => 'combustivel', 'descricao' => 'Gasolina', 'valor' => 300, 'competencia' => '2026-08-01']);
+        DespesaFixa::create(['descricao' => 'Aluguel', 'valor' => 2000, 'vigente_desde' => '2026-01-01']);
+
+        $response = $this->get('/home?mes=2026-08')->assertOk();
+        $detalhes = $response->viewData('detalhesMes');
+
+        $this->assertCount(2, $detalhes['entrou']);
+        $this->assertSame('Projeto Detalhe', $detalhes['entrou'][0]['projeto']);
+        $this->assertSame('Pix', $detalhes['entrou'][0]['forma']);
+
+        $this->assertEquals(180, $detalhes['imposto'][0]['imposto']); // 4.000 × 4,5%
+        $this->assertTrue($detalhes['imposto'][1]['isento']);
+        $this->assertEquals(0, $detalhes['imposto'][1]['imposto']);
+
+        $this->assertCount(1, $detalhes['material']);
+        $this->assertSame('MDF branco', $detalhes['material'][0]['descricao']);
+
+        $this->assertEqualsCanonicalizing(['Aluguel', 'Gasolina'], array_column($detalhes['empresa'], 'descricao'));
+        $this->assertEquals($response->viewData('resumoMes')['despesas_empresa'], array_sum(array_column($detalhes['empresa'], 'valor')));
+
+        $response->assertSee('MDF branco')->assertSee('Gasolina')->assertSee("open-detalhe-mes", false);
     }
 
     private function despesa(Projeto $projeto, float $valor, string $data, string $categoria = 'material'): void

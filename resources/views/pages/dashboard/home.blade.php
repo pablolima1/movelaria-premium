@@ -59,28 +59,25 @@
 
             <div class="grid grid-cols-2 gap-3 rounded-2xl border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-white/[0.03] sm:grid-cols-5 sm:p-5">
                 @foreach ([
-                    ['Entrou', $resumoMes['entrou'], 'text-gray-800 dark:text-white/90'],
-                    ['Material', $resumoMes['material'], 'text-gray-800 dark:text-white/90'],
-                    ['Imposto', $resumoMes['imposto'], 'text-gray-800 dark:text-white/90', null, 'sobre ' . Formatter::moneyShort($resumoMes['base_imposto']) . ' recebidos'],
-                    ['Despesas da empresa', $resumoMes['despesas_empresa'], 'text-gray-800 dark:text-white/90', route('despesas-empresa.index', ['mes' => $mes->format('Y-m')])],
-                    ['Lucro líquido', $resumoMes['lucro_liquido'], $resumoMes['lucro_liquido'] < 0 ? 'text-error-600 dark:text-error-500' : 'text-success-600 dark:text-success-500'],
+                    ['entrou', 'Entrou', $resumoMes['entrou'], 'text-gray-800 dark:text-white/90'],
+                    ['material', 'Material', $resumoMes['material'], 'text-gray-800 dark:text-white/90'],
+                    ['imposto', 'Imposto', $resumoMes['imposto'], 'text-gray-800 dark:text-white/90', 'sobre ' . Formatter::moneyShort($resumoMes['base_imposto']) . ' recebidos'],
+                    ['empresa', 'Despesas da empresa', $resumoMes['despesas_empresa'], 'text-gray-800 dark:text-white/90'],
+                    ['lucro', 'Lucro líquido', $resumoMes['lucro_liquido'], $resumoMes['lucro_liquido'] < 0 ? 'text-error-600 dark:text-error-500' : 'text-success-600 dark:text-success-500'],
                 ] as $item)
-                    @php([$rotulo, $valor, $cor] = $item)
-                    <div>
-                        <p class="text-theme-xs text-gray-500 dark:text-gray-400">
-                            @isset($item[3])
-                                <a href="{{ $item[3] }}" class="underline decoration-dotted underline-offset-2 hover:text-brand-500">{{ $rotulo }}</a>
-                            @else
-                                {{ $rotulo }}
-                            @endisset
-                        </p>
-                        <p class="mt-0.5 text-base font-semibold {{ $cor }}" title="{{ Formatter::money($valor) }}">
-                            {{ Formatter::moneyShort($valor) }}
-                        </p>
+                    @php([$chave, $rotulo, $valor, $cor] = $item)
+                    <button
+                        type="button"
+                        @click="$dispatch('open-detalhe-mes', '{{ $chave }}')"
+                        class="-m-2 rounded-xl p-2 text-left transition-colors hover:bg-gray-50 dark:hover:bg-white/[0.04]"
+                        title="Ver o que compõe {{ $rotulo }}"
+                    >
+                        <span class="block text-theme-xs text-gray-500 underline decoration-dotted underline-offset-2 dark:text-gray-400">{{ $rotulo }}</span>
+                        <span class="mt-0.5 block text-base font-semibold {{ $cor }}">{{ Formatter::moneyShort($valor) }}</span>
                         @isset($item[4])
-                            <p class="text-theme-xs text-gray-500 dark:text-gray-400">{{ $item[4] }}</p>
+                            <span class="block text-theme-xs text-gray-500 dark:text-gray-400">{{ $item[4] }}</span>
                         @endisset
-                    </div>
+                    </button>
                 @endforeach
             </div>
 
@@ -105,4 +102,6 @@
 
         @include('pages.dashboard.partials.previsao-parcelas')
     </div>
+
+    @include('pages.dashboard.partials.detalhes-mes-modal')
 @endsection

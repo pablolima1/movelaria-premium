@@ -27,7 +27,9 @@ class DashboardRepository
     {
         return Recebimento::query()
             ->whereBetween('data_recebimento', [$inicio->toDateString(), $fim->toDateString()])
-            ->with('projeto:id,valor_final,data_inicio,created_at')
+            ->with(['projeto:id,nome,cliente_id,valor_final,data_inicio,created_at', 'projeto.cliente:id,nome'])
+            ->orderBy('data_recebimento')
+            ->orderBy('id')
             ->get(['id', 'projeto_id', 'valor', 'forma_pagamento', 'data_recebimento']);
     }
 
@@ -36,7 +38,10 @@ class DashboardRepository
         return Despesa::query()
             ->where('categoria', '!=', self::CATEGORIA_IMPOSTO)
             ->whereBetween('data_despesa', [$inicio->toDateString(), $fim->toDateString()])
-            ->get(['id', 'projeto_id', 'valor', 'data_despesa']);
+            ->with('projeto:id,nome')
+            ->orderBy('data_despesa')
+            ->orderBy('id')
+            ->get(['id', 'projeto_id', 'categoria', 'descricao', 'valor', 'data_despesa']);
     }
 
     public function projetosComRecebimentoEntre(CarbonInterface $inicio, CarbonInterface $fim): Collection

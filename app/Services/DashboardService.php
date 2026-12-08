@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\CategoriaDespesa;
 use App\Enums\FormaPagamento;
 use App\Enums\StatusParcela;
 use App\Models\Parcela;
@@ -33,23 +34,55 @@ class DashboardService
             $meses[$m] = ['entrou' => 0, 'material' => 0, 'imposto' => 0, 'base_imposto' => 0, 'fixas' => 0, 'mensais' => 0];
         }
 
+        // Lançamentos do mês visualizado, para o detalhe de cada valor do resumo.
+        $detalhes = ['entrou' => [], 'material' => [], 'imposto' => []];
+
         foreach ($this->repository->recebimentosEntre($inicioAno, $fimAno) as $recebimento) {
             $m = $recebimento->data_recebimento->month;
             $centavos = $this->toCents($recebimento->valor);
             // Dinheiro e cheque não pagam imposto pela alíquota.
-            $aliquota = FormaPagamento::isentaImpostoValue($recebimento->forma_pagamento)
-                ? 0.0
-                : ($this->aliquotas->paraProjeto($recebimento->projeto) ?? 0.0);
+            $isento = FormaPagamento::isentaImpostoValue($recebimento->forma_pagamento);
+            $aliquota = $isento ? 0.0 : ($this->aliquotas->paraProjeto($recebimento->projeto) ?? 0.0);
+            $imposto = (int) round($centavos * $aliquota / 100);
 
             $meses[$m]['entrou'] += $centavos;
-            $meses[$m]['imposto'] += (int) round($centavos * $aliquota / 100);
+            $meses[$m]['imposto'] += $imposto;
             if ($aliquota > 0) {
                 $meses[$m]['base_imposto'] += $centavos; // valor sobre o qual o imposto incidiu
+            }
+
+            if ($m === $mes->month) {
+                $item = [
+                    'data' => $recebimento->data_recebimento,
+                    'projeto_id' => $recebimento->projeto_id,
+                    'projeto' => $recebimento->projeto?->nome,
+                    'cliente' => $recebimento->projeto?->cliente?->nome,
+                    'forma' => FormaPagamento::labelFor($recebimento->forma_pagamento),
+                    'valor' => $centavos / 100,
+                ];
+                $detalhes['entrou'][] = $item;
+                $detalhes['imposto'][] = $item + [
+                    'isento' => $isento,
+                    'aliquota' => $aliquota,
+                    'imposto' => $imposto / 100,
+                ];
             }
         }
 
         foreach ($this->repository->despesasEntre($inicioAno, $fimAno) as $despesa) {
-            $meses[$despesa->data_despesa->month]['material'] += $this->toCents($despesa->valor);
+            $m = $despesa->data_despesa->month;
+            $meses[$m]['material'] += $this->toCents($despesa->valor);
+
+            if ($m === $mes->month) {
+                $detalhes['material'][] = [
+                    'data' => $despesa->data_despesa,
+                    'projeto_id' => $despesa->projeto_id,
+                    'projeto' => $despesa->projeto?->nome,
+                    'categoria' => CategoriaDespesa::labelFor($despesa->categoria),
+                    'descricao' => $despesa->descricao,
+                    'valor' => $this->toCents($despesa->valor) / 100,
+                ];
+            }
         }
 
         // Despesas da empresa (aluguel, gasolina, funcionários...) saem do lucro do mês.
@@ -74,7 +107,28 @@ class DashboardService
             'serieMensal' => $serie,
             'projetosDoMes' => $this->projetosDoMes($mes),
             'previsao' => $this->previsaoDoMes($mes),
+            'detalhesMes' => $detalhes + ['empresa' => $this->despesasEmpresaDoMes($mes)],
         ];
+    }
+
+    /** Despesas da empresa que compõem o total do mês (fixas vigentes + lançamentos mensais). */
+    private function despesasEmpresaDoMes(CarbonImmutable $mes): array
+    {
+        $doMes = $this->despesasEmpresa->doMes($mes);
+        $itens = [];
+
+        foreach ($doMes['fixas'] as $fixa) {
+            $itens[] = ['tipo' => 'Fixa', 'descricao' => $fixa->descricao, 'valor' => $this->toCents($fixa->valor) / 100];
+        }
+        foreach ($doMes['mensais'] as $mensal) {
+            $itens[] = [
+                'tipo' => $mensal->categoria?->label() ?? 'Mensal',
+                'descricao' => $mensal->descricao,
+                'valor' => $this->toCents($mensal->valor) / 100,
+            ];
+        }
+
+        return $itens;
     }
 
     /**
